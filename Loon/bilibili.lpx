@@ -1,5 +1,5 @@
 #!name=哔哩哔哩增强
-#!date=2026-11-18 21:08:47
+#!date=2026-11-28 21:08:21
 #!desc=移除开屏、信息流、搜索、直播和评论区广告。
 #!openUrl=https://apps.apple.com/app/id736536022
 #!homepage=https://github.com/kokoryh/Sparkle/blob/master/src/script/bilibili/README.md
@@ -14,6 +14,8 @@ displayUpList=select,"show","hide","auto",tag=[动态]中[最常访问]的显示
 purifyComment=switch,true,tag=[评论区]过滤置顶评论广告
 optimizeRequest=switch,true,tag=优化评论区加载
 sponsorBlock=switch,true,tag=空降助手
+optimizeCdn=switch,false,tag=优化CDN(BETA)
+cdnHost=select,"upos-sz-mirrorcos.bilivideo.com","upos-sz-mirrorali.bilivideo.com","upos-sz-mirrorhw.bilivideo.com",tag=自定义CDN
 logLevel=select,"error","warn","info","debug","off",tag=日志等级
 
 [Rule]
@@ -50,17 +52,16 @@ response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/resource\/show\/skin\?/
 
 response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/resource\/show\/tab\/v2\?/ then response.json.jq_file("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.tab.jq")
 response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/splash\/(show|event\/list2)\?/ then response.json.jq(`.data |= with_entries(if .key | IN("show", "event_list") then .value = [] else . end)`)
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\?/ then response.json.jq(`if .data.items then .data.items |= map(select((.banner_item == null) and (.ad_info == null) and (.card_goto == "av") and (.card_type | IN("small_cover_v2", "large_cover_single_v9", "large_cover_v1")))) end`)
-response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index\/story\?/ then response.json.jq(`if .data.items then .data.items |= map(select((.ad_info == null) and (.card_goto | IN("vertical_ad_av", "vertical_ad_live", "vertical_ad_picture") | not)) | del(.story_cart_icon, .free_flow_toast, .image_infos, .course_info, .game_info)) end`)
 response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/account\/mine(\/ipad)?\?/ then response.json.jq_file("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.mine.jq")
 response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/account\/myinfo\?/ then response.json.jq(`.data.vip |= if . != null and .status == 0 then . + { status: 1, type: 2, due_date: 9005270400000, role: 15 } else . end`)
 
 [Script]
-request if ${url} ~= /^https:\/\/(grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(app\.viewunite\.v1\.View\/View|main\.community\.reply\.v1\.Reply\/MainList)$/ then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.protobuf.request.js", {${purifyComment}, ${logLevel}}) with requires_body=true, binary_body_mode=true, timeout=10, enable=${optimizeRequest}, tag="bilibili.request"
+request if ${url} ~= /^https:\/\/(grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(app\.viewunite\.v1\.View\/View|main\.community\.reply\.v1\.Reply\/MainList)$/ then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.protobuf.request.js", {${purifyComment}, ${optimizeCdn}, ${cdnHost}, ${logLevel}}) with requires_body=true, binary_body_mode=true, timeout=10, enable=${optimizeRequest}, tag="bilibili.request"
 request if ${url} ~= /^https:\/\/(grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(community\.service\.dm\.v1\.DM\/DmSegMobile|app\.view(unite)?\.v1\.View\/ViewProgress)$/ then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.protobuf.request.js", {${logLevel}}) with requires_body=true, binary_body_mode=true, timeout=10, enable=${sponsorBlock}, tag="bilibili.airborne"
+response if ${url} ~= /^https:\/\/app\.bilibili\.com\/x\/v2\/feed\/index(\/story)?\?/ then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.json.js", {${optimizeCdn}, ${cdnHost}, ${logLevel}}) with requires_body=true, tag="bilibili.json"
 response if ${url} ~= /^https:\/\/api\.live\.bilibili\.com\/xlive\/(app-interface\/v2\/index\/feed|app-room\/v1\/index\/getInfoBy(Room|User))\?/ then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.json.js") with requires_body=true, tag="bilibili.live"
 response if ${url} ~= /^https:\/\/www\.bilibili\.com\/blackboard\/era\/[^?]+\.html\?/ then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/webpage.bilibili.js") with requires_body=true, tag="bilibili.webpage"
-response if ${url} ~= /^https:\/\/(grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(app\.(show\.v1\.Popular\/Index|dynamic\.v2\.Dynamic\/DynAll|view(unite)?\.v1\.View\/(View|ViewProgress|RelatesFeed|AIRelateAsync)|playurl\.v1\.PlayURL\/PlayView|playerunite\.v1\.Player\/PlayViewUnite)|polymer\.app\.search\.v1\.Search\/SearchAll|community\.service\.dm\.v1\.DM\/DmView|main\.community\.reply\.v1\.Reply\/MainList|pgc\.gateway\.player\.v2\.PlayURL\/PlayView)$/ then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.protobuf.response.js", {${displayUpList}, ${purifyComment}, ${sponsorBlock}, ${logLevel}}) with requires_body=true, binary_body_mode=true, tag="bilibili.protobuf"
+response if ${url} ~= /^https:\/\/(grpc\.biliapi\.net|app\.bilibili\.com)\/bilibili\.(app\.(show\.v1\.Popular\/Index|dynamic\.v2\.Dynamic\/DynAll|view(unite)?\.v1\.View\/(View|ViewProgress|RelatesFeed|AIRelateAsync)|playurl\.v1\.PlayURL\/PlayView|playerunite\.v1\.Player\/PlayViewUnite)|polymer\.app\.search\.v1\.Search\/SearchAll|community\.service\.dm\.v1\.DM\/DmView|main\.community\.reply\.v1\.Reply\/MainList|pgc\.gateway\.player\.v2\.PlayURL\/PlayView)$/ then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Bilibili/bilibili.protobuf.response.js", {${displayUpList}, ${purifyComment}, ${sponsorBlock}, ${optimizeCdn}, ${cdnHost}, ${logLevel}}) with requires_body=true, binary_body_mode=true, tag="bilibili.protobuf"
 
 [MitM]
 hostname = grpc.biliapi.net, app.bilibili.com, api.bilibili.com, api.live.bilibili.com, www.bilibili.com, line3-h5-mobile-api.biligame.com
