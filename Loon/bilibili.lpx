@@ -1,5 +1,5 @@
 #!name=哔哩哔哩增强
-#!date=2026-11-28 21:08:21
+#!date=2026-11-30 23:35:58
 #!desc=移除开屏、信息流、搜索、直播和评论区广告。
 #!openUrl=https://apps.apple.com/app/id736536022
 #!homepage=https://github.com/kokoryh/Sparkle/blob/master/src/script/bilibili/README.md
@@ -10,12 +10,12 @@
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/Bilibili.png
 
 [Argument]
-displayUpList=select,"show","hide","auto",tag=[动态]中[最常访问]的显示方式
+displayUpList=select,"show","hide","auto",tag=[动态]中[最常访问]的显示方式,desc=show: 始终显示；hide: 始终隐藏；auto: 仅当列表中存在直播状态时显示
 purifyComment=switch,true,tag=[评论区]过滤置顶评论广告
 optimizeRequest=switch,true,tag=优化评论区加载
 sponsorBlock=switch,true,tag=空降助手
-optimizeCdn=switch,false,tag=优化CDN(BETA)
-cdnHost=select,"upos-sz-mirrorcos.bilivideo.com","upos-sz-mirrorali.bilivideo.com","upos-sz-mirrorhw.bilivideo.com",tag=自定义CDN
+optimizeCdn=switch,false,tag=优化CDN (BETA)
+cdnHost=select,"upos-sz-mirrorcos.bilivideo.com","upos-sz-mirrorali.bilivideo.com",tag=自定义CDN
 logLevel=select,"error","warn","info","debug","off",tag=日志等级
 
 [Rule]
