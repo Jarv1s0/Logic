@@ -1,6 +1,6 @@
 {
   "upstream": "kokoryh/Sparkle",
-  "revision": "dc2ee169181c02851a4159c590880313768ddad8",
+  "revision": "474aae25ee16554d572e97d9f2b562d4022ac771",
   "files": {
     "release/loon/plugin/bilibili.lpx": "Loon/bilibili.lpx",
     "dist/bilibili.json.js": "Loon/Script/Bilibili/bilibili.json.js",
@@ -14,8 +14,8 @@
   "sha256": {
     "Loon/bilibili.lpx": "94c2c5cb16e390396ee4612efc8f3e03f12d1f69b0a5afe1e35974535663ba03",
     "Loon/Script/Bilibili/bilibili.json.js": "bf2d842b7fb9fe0a4a979abc2be1fb712a80daf1a8e5b41fcb8446c22ab1ba51",
-    "Loon/Script/Bilibili/bilibili.protobuf.request.js": "7428d31853ac570fe4c93d34ee5c82130c594d9f5979e254691dbfd4453d98fe",
-    "Loon/Script/Bilibili/bilibili.protobuf.response.js": "2e33d2836e58ddb2d48377e19910c5e20dfd3351ff53486e5b7e53359d6dd1cd",
+    "Loon/Script/Bilibili/bilibili.protobuf.request.js": "0135e108ec43da2ddb17ebee5496d1f7ea69e6c0a09a827afda13f5c18b7273d",
+    "Loon/Script/Bilibili/bilibili.protobuf.response.js": "4c10c4343b01798ec109012d28ac573cccc02f9e340fe39825606cb8e919bd95",
     "Loon/Script/Bilibili/webpage.bilibili.js": "567a7d8aa7aafb7256641009222686ec1c2e21a629ac583a0ac677845e0186a0",
     "Loon/Script/Bilibili/bilibili.mine.jq": "917e567c58ae7971baa93879b4044dd6dc165ffe711fc91d1d846e67e353b8e9",
     "Loon/Script/Bilibili/bilibili.tab.jq": "1d274236688408619754136cbf72b605346af1cafa65fa087a3638b00ab47453",
