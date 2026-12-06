@@ -229,6 +229,9 @@ const PROMOTION_FLOAT_TYPES = new Set([
     if (route === 'profile' && isProfilePromotion(item)) return true;
     // 必须移除卡片本身，仅删除 data.tip_msg 会留下背景、关闭按钮和占位高度。
     if (route === 'detail' && item.category === 'detail' && item.type === 'comment_header_tip') return true;
+    // 详情正文与评论之间的原生广告卡（抓包为 card_type=222），不能按卡片类型整类删除。
+    if (route === 'detail' && item.category === 'card'
+      && [true, 1, '1'].includes(item.data?.is_ad_card)) return true;
     if (route === 'detail' && (['广告', '廣告', '相关内容', '相关评论', '推荐', '热推', '推薦', '荐读'].includes(item.data?.adType ?? item.adType)
       || item.type === 'trend' || [true, 1, '1'].includes(item.commentAdType)
       || [6, 236].includes(Number(item.data?.card_type)))) return true;
@@ -353,7 +356,7 @@ const PROMOTION_FLOAT_TYPES = new Set([
     // 个人资料头部的会员推广不在 items 卡片列表中，保留头像、会员图标及用户信息。
     if (route === 'profile' && post.category === 'mine' && post.type === 'header'
       && post.itemId === 'profileme_mine_head'
-      && /^vipcenter_out_\d+_adsystem$/.test(post.vipView?.itemId)) delete post.vipView;
+      && /^vipcenter_(?:fhy_)?out_\d+_adsystem$/.test(post.vipView?.itemId)) delete post.vipView;
     // 投票可以附着在正常微博及被转发原文上，只删除入口，不过滤整条微博。
     for (const status of [post, post.retweeted_status]) {
       if (isObject(status?.extend_info)) delete status.extend_info.ai_vote_info;
