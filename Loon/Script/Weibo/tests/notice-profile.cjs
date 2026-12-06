@@ -94,7 +94,7 @@ if (harPath) test('真实 HAR：动态粉丝头条、双十一广告及个人页
       const after = output.items.find(item => item.itemId === 'profileme_mine');
       assert.ok(after);
       const expected = structuredClone(before);
-      if (/^vipcenter_out_\d+_adsystem$/.test(expected.header?.vipView?.itemId)) {
+      if (/^vipcenter_(?:fhy_)?out_\d+_adsystem$/.test(expected.header?.vipView?.itemId)) {
         vipCount++;
         delete expected.header.vipView;
       }
