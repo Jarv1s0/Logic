@@ -50,6 +50,13 @@ dns!:
     - https://dns.alidns.com/dns-query
     - https://doh.pub/dns-query
 
+  # Wi-Fi 认证前可能无法访问公共 DoH，使用系统配置的 DNS。
+  nameserver-policy:
+    '+.msftconnecttest.com': 'system://'
+    '+.msftncsi.com': 'system://'
+    'haowifi.huazhu.com': 'system://'
+    'haoportal.huazhu.com': 'system://'
+
   # 专门解析代理节点服务器的域名，避免节点解析依赖尚未建立的代理。
   proxy-server-nameserver:
     - https://cloudflare-dns.com/dns-query
@@ -62,6 +69,10 @@ dns!:
   # 以下规则集命中的域名返回真实 IP，不分配 Fake-IP。
   # 此处仅控制 DNS 应答形式，是否直连仍由 rules 决定。
   fake-ip-filter:
+    - '+.msftconnecttest.com'
+    - '+.msftncsi.com'
+    - 'haowifi.huazhu.com'
+    - 'haoportal.huazhu.com'
     - rule-set:direct
     - rule-set:private
     - rule-set:china
@@ -117,6 +128,12 @@ rule-providers:
 
 # ==================== 规则路由 ====================
 rules:
+  # Windows 联网探测及华住 Wi-Fi 认证
+  - DOMAIN-SUFFIX,msftconnecttest.com,DIRECT
+  - DOMAIN-SUFFIX,msftncsi.com,DIRECT
+  - DOMAIN,haowifi.huazhu.com,DIRECT
+  - DOMAIN,haoportal.huazhu.com,DIRECT
+
   # 自定义规则
   - DOMAIN-KEYWORD,1ytsub,DIRECT
   - DOMAIN-KEYWORD,jarv1s,Proxy
