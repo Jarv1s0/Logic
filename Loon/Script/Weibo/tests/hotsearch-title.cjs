@@ -22,17 +22,10 @@ const hot = { category: 'card', data: { card_type: 17, col: 2, group: [{ word: '
 const input = { header: { data: { items: [{ category: 'group', items: [title, hot] }] } }, moreInfo: { cursor: 'next' } };
 let count = 0;
 function test(name, fn) { fn(); count++; console.log('通过：' + name); }
-test('图片标题改为纯文字，同时保留热搜列表和布局容器', () => {
+test('整行热搜标题移除，同时保留热搜列表和布局容器', () => {
   for (const endpoint of ['search/finder', 'search/container_timeline', 'search/container_discover']) {
     const output = run(api(endpoint), input);
-    const replaced = output.header.data.items[0].items[0];
-    assert.equal(replaced.type, 'title');
-    assert.equal(replaced.title.content, '微博热搜');
-    assert.equal(replaced.picCard, undefined);
-    assert.equal(replaced.style.background.imgUrl, undefined);
-    assert.equal(replaced.style.background.type, 'color');
-    assert.deepEqual(replaced.itemExt, title.itemExt);
-    assert.deepEqual(output.header.data.items[0].items[1], hot);
+    assert.deepEqual(output.header.data.items[0].items, [hot]);
     assert.deepEqual(output.moreInfo, input.moreInfo);
     assert.deepEqual(run(api(endpoint), output), output);
   }
@@ -69,9 +62,9 @@ if (process.argv[2]) {
       const old = before.header.data.items[0].items;
       const kept = after.header.data.items[0].items;
       assert.equal(old[1].style.background.imgUrl, title.style.background.imgUrl);
-      assert.equal(kept[1].title.content, '微博热搜');
-      assert.equal(kept[1].picCard, undefined);
-      assert.equal(kept[1].style.background.imgUrl, undefined);
+      assert.equal(kept.length, 2, '仅保留原有间距和热搜列表');
+      assert.deepEqual(kept[0], old[0]);
+      assert.equal(kept.some(x => x.type === 'picCard' || x.title?.content === '微博热搜'), false);
       // 原有推广热搜继续过滤；普通热搜内容、双列布局与图标逐字保留。
       const expectedHot = structuredClone(old.find(x => x.data?.card_type === 17));
       expectedHot.data.group = expectedHot.data.group.filter(x => x.ad_marked !== true && !x.promotion
@@ -82,7 +75,7 @@ if (process.argv[2]) {
       matches++;
     }
     assert.ok(matches > 0);
-    console.log(`真实HAR：${matches}份发现页标题去除双侧智搜图标，热搜列表完整保留`);
+    console.log(`真实HAR：${matches}份发现页整行标题移除，普通热搜列表完整保留`);
   } catch { console.error('真实HAR回放失败：结构或不变量不符（不输出私人内容）'); process.exitCode = 1; }
 }
 console.log(`热搜标题：${count}项合成回归通过`);
