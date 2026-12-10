@@ -39,5 +39,8 @@ response if ${url} ~= /^https?:\/\/api\.xiaoyuzhoufm\.com\/v\d+\/(?:flash-screen
 # 仅在成功响应的 data 为数组时过滤上游标记的推广类型，保留其他条目及未知结构。
 response if ${url} ~= /^https?:\/\/api\.xiaoyuzhoufm\.com\/v\d+\/discovery-feed\/list\/?(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if (.data | type) == \"array\" then .data |= map(select(.type != \"DISCOVERY_HEADER\" and .type != \"DISCOVERY_BANNER\")) else . end")
 
+# 发现页 V3：只移除明确标注广告的横幅条目；保留顶部导航、未标广告的横幅和分页。
+response if ${request.method} == "POST" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v1\/tab\/discovery\/list\/?(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if type != \"object\" then . elif (.data | type) == \"array\" then .data |= map(if type != \"object\" then . elif .type == \"DISCOVERY_BANNER\" and (.data | type) == \"array\" then .data |= map(select(if type == \"object\" then .showAdIndicator != true else true end)) | select(.data | length > 0) else . end) else . end")
+
 [MitM]
 hostname = api.xiaoyuzhoufm.com
