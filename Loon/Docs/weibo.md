@@ -47,7 +47,7 @@
 - 沿用「界面精简」`simpleMode`，不新增 Loon 参数。显式关闭保留下面的发现群、营销通知夹和智搜结构，其他广告、推荐、投票和任务红包功能仍各按原规则运行。没传有效 `simpleMode` 时，消息精简默认开启；智搜遵循旧 `mainConfig.hideFeedAiButton`（未配置则开启）。
 - `dp.im.weibo.cn/entrance` 只隐藏发现群跳转和标签；主版 `/2/push/active` 只移除已识别的发现群卡片跳转，不清空消息子导航。`/2/direct_messages/user_list` 按固定系统账号 ID，或精确通知夹名称加机构认证，隐藏钱包、活动、微博小秘书等营销会话入口。普通同名账号、群聊、分页和计数保留；不删除服务端消息，不处理私信收发、群聊或钱包业务。未识别的通知夹不猜测。
 - `/2/statuses/container_detail` 与 `/2/video/comment_half_screen` 将已知动态详情底栏切回默认底栏，并移除明确的智搜配置与按钮成员，不整块清掉共用底栏，不按昵称或正文删评论。`/2/searchall` 定向清理智搜菜单和摘要卡，保留普通帖子、用户、标签与分页；轻享版 `open_app` 只收起已下发的智搜标签配置。
-- 发现页顶部「问智搜」沿用同一界面精简开关：递归清理头部和频道负载中已识别的 AI 卡（`card_type=236`、`cate_id=647`、`ai_summary` 标识），移除清空后的分组标题；清理 `loadedInfo.searchBarStyleInfo` 搜索框样式配置。保留正常搜索框、热搜、帖子、用户卡、未知频道及分页；不按「问智搜」文字过滤正文。已对照参考插件的发现页处理字段，未复制代码。现有新 HAR 已包含两份发现页响应：标题为 `category=cell/type=picCard`，左图 `20261203_band_ai_title_v5.png` 已绘入彩色图标，右图为 `20261106_finder_new_click.png`，点击路由 `send_from=trending_discover_zhisou`。三项标记同时符合才改为原生纯文字「微博热搜」标题，删除图片和点击区域；不更改热搜双列布局、普通热搜及其标记，原有推广热搜仍按原规则清理。响应回放通过，文字标题的实际渲染待真机确认。
+- 发现页顶部「问智搜」沿用同一界面精简开关：递归清理头部和频道负载中已识别的 AI 卡（`card_type=236`、`cate_id=647`、`ai_summary` 标识），移除清空后的分组标题；清理 `loadedInfo.searchBarStyleInfo` 搜索框样式配置。保留正常搜索框、热搜、帖子、用户卡、未知频道及分页；不按「问智搜」文字过滤正文。已对照参考插件的发现页处理字段，未复制代码。现有新 HAR 已包含两份发现页响应：标题为 `category=cell/type=picCard`，左图 `20261203_band_ai_title_v5.png` 已绘入彩色图标，右图为 `20261106_finder_new_click.png`，点击路由 `send_from=trending_discover_zhisou`。三项标记同时符合才移除整行标题，图片、智搜点击区域及占位一并删除，不再生成纯文字「微博热搜」；不更改热搜双列布局、普通热搜及其标记，原有推广热搜仍按原规则清理。两份真实响应回放通过，实际显示待真机确认。
 - `ai.s.weibo.com/api/chat/pm/preload.json` 仅在 AI 净化开启时按已观察的成功包装本地应答（HTTP 200，`status: 200`、`msg: "success"`、空 `data`），无需转发专用预载。关闭时原请求透传；其他 AI 聊天路径及普通私信不注册请求规则。既有 `ai_may_be_ask_show/generate` 仍在响应阶段处理，仅改写成功回包的对象负载。
 
 ## 来源与许可证

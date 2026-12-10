@@ -554,6 +554,7 @@ const PROMOTION_DM_LABELS = new Set([
   }
   function removeItem(item) {
     if (!isObject(item)) return false;
+    if (isHotSearchTitle(item)) return true;
     if ((isDiscovery || isSearch) && config.hideFeedAiButton && isSearchAiCard(item)) return true;
     if (isDetail && isDetailRecommendation(item)) return true;
     const post = item.data ?? item.status ?? item.mblog ?? item;
@@ -689,28 +690,21 @@ const PROMOTION_DM_LABELS = new Set([
       return true;
     });
   }
-  function cleanHotSearchTitle(item) {
-    if (!isDiscovery || !config.hideFeedAiButton || item.category !== 'cell' || item.type !== 'picCard') return;
+  function isHotSearchTitle(item) {
+    if (!isDiscovery || !config.hideFeedAiButton || item.category !== 'cell' || item.type !== 'picCard') return false;
     // 真机 HAR：左侧彩色图标已绘入标题背景，右侧是单独的智搜图片和点击热区。
     const background = item.style?.background;
     const picture = item.picCard;
-    if (background?.imgUrl !== 'https://simg.s.weibo.com/imgtool/20261203_band_ai_title_v5.png'
-      || picture?.iconUrl !== 'https://simg.s.weibo.com/imgtool/20261106_finder_new_click.png'
-      || !Array.isArray(picture.hotPoints) || !picture.hotPoints.some(point => {
+    return background?.imgUrl === 'https://simg.s.weibo.com/imgtool/20261203_band_ai_title_v5.png'
+      && picture?.iconUrl === 'https://simg.s.weibo.com/imgtool/20261106_finder_new_click.png'
+      && Array.isArray(picture.hotPoints) && picture.hotPoints.some(point => {
         const scheme = point?.click?.scheme;
         return typeof scheme === 'string' && /^sinaweibo:\/\/messagelist\?/i.test(scheme)
           && queryValue(scheme, 'send_from') === 'trending_discover_zhisou';
-      })) return;
-    item.type = 'title';
-    item.style = { ...item.style, height: 40, padding: [12, 0, 12, 0],
-      background: { type: 'color', color: '#FFFFFF', colorKey: 'CommonCardBackground' } };
-    item.title = { type: 'text', content: '微博热搜', style: { textSize: 16,
-      textColor: '#333333', textColorKey: 'MainTextColor', maxLines: 1 } };
-    delete item.picCard;
+      });
   }
   function cleanContent(node) {
     if (!isObject(node)) return;
-    cleanHotSearchTitle(node);
     cleanInterface(node);
     if (isDetail) delete node.tip_msg;
     if ((isDiscovery || isSearch) && isObject(node.loadedInfo)) {
