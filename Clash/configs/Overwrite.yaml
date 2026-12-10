@@ -51,8 +51,7 @@ dns!:
   nameserver-policy:
     '+.msftconnecttest.com': 'system://'
     '+.msftncsi.com': 'system://'
-    'haowifi.huazhu.com': 'system://'
-    'haoportal.huazhu.com': 'system://'
+    '+.huazhu.com': 'system://'
 
   # 专门解析代理节点服务器的域名，避免节点解析依赖尚未建立的代理。
   proxy-server-nameserver:
@@ -68,8 +67,7 @@ dns!:
   fake-ip-filter:
     - '+.msftconnecttest.com'
     - '+.msftncsi.com'
-    - 'haowifi.huazhu.com'
-    - 'haoportal.huazhu.com'
+    - '+.huazhu.com'
     - rule-set:direct
     - rule-set:private
     - rule-set:china
@@ -187,8 +185,7 @@ rules:
   # Windows 联网探测及华住 Wi-Fi 认证
   - DOMAIN-SUFFIX,msftconnecttest.com,DIRECT
   - DOMAIN-SUFFIX,msftncsi.com,DIRECT
-  - DOMAIN,haowifi.huazhu.com,DIRECT
-  - DOMAIN,haoportal.huazhu.com,DIRECT
+  - DOMAIN-SUFFIX,huazhu.com,DIRECT
 
   # 拦截规则
   - RULE-SET,tracking,REJECT
