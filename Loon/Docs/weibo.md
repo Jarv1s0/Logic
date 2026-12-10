@@ -31,7 +31,7 @@
 
 参数优先级：**默认值 → 兼容旧 `mainConfig` → 有效原生参数逐项覆盖**。`simpleMode` 统一控制旧的 `hideHomeTabAvatar`、`hideHomeTabRedDot`、`hideMessageTabNumber`、`hideFeedAiButton`、`hidePlaybackCompletionActions`；未传此参数时，旧的五个独立布尔值继续生效。旧 `homeAutoRefresh: null` 仍表示保持原值，但有效原生参数可以覆盖它。
 
-支持 Loon 对象参数、JSON 对象字符串及 `key=value&key=value` 字符串；布尔值、`1/0` 和对应字符串均可，字符串忽略大小写和首尾空格。缺失、空值、未展开占位符、损坏参数或未知键不会误判为开启/关闭；无效项回退到原配置，重复键以末项为准。只读旧设置，不写入或迁移 `mainConfig`，不注入 App 设置页。
+支持 Loon 对象参数、JSON 对象字符串及 `key=value&key=value` 字符串；布尔值、`1/0` 和对应字符串均可，字符串忽略大小写和首尾空格。缺失、空值、未展开占位符、损坏参数或未知键不会误判为开启/关闭；无效项回退到原配置，重复键以末项为准。只读旧设置，不写入或迁移 `mainConfig`，不注入 App 设置页。轻享版另外使用 App 原有极简页面控制以下 15 项本地偏好，不增加 Loon 参数。
 
 ## 新增任务红包与界面清理
 
@@ -52,25 +52,32 @@
 ## 维护边界
 
 - 仅处理已识别的广告结构，未知字段和结构默认透传
-- 国内版统一处理 43 个业务入口（含更多功能与任务中心）和 3 个开屏入口；不改写请求或 `networktype`
+- 业务、图标与开屏仅处理精确注册入口；普通业务不改写请求或 `networktype`，极简设置为唯一专用本地请求应答
 - 仅对 `weibo.cn`、`weibo.com`、`weibocdn.com` 配置直连；`weibo.cn/com` 的 QUIC 拒绝规则排在直连之前，以回退 HTTP/2 并保障 MitM；未加入 `connect.qq.com`、`sina.cn` 等广域直连
 - 仅维护官方主版，兼容轻享版；二者共用唯一运行文件，不注入设置入口、Env 框架或 `eval` 分派
-- 五项原生参数的名称、默认值和主版行为不变；不改变轻享版六项净化行为，自动刷新仍作为明确用户偏好保留
+- 五项原生参数的名称、默认值和主版行为不变；轻享版保留六项既有广告净化并增加原生极简偏好，自动刷新仍作为明确用户偏好保留
 - 轻享版沿用 `weibointl.api.weibo.cn/com` 的 `portal.php`，保留 `open_app`、`get_searching_info`、`search_topic`、`get_coopen_ads`、`trends`、`user_center` 六项 action：清理开屏/横幅、趋势和会员卡推广，移除搜索默认词、置顶热搜及 feed 热搜，同时保留正常词与导航结构；不另设或宣称支持其他独立版本
-- 会员促销横幅、推广卡和已识别装饰属于界面净化，继续清理；用户会员等级、认证、身份及权限不伪造、不解锁
-- 仅读取上述基础净化兼容开关和原生参数，不再读取旧皮肤配置；不写其他插件设置，不发起额外网络请求
+- 会员促销横幅、推广卡和已识别装饰属于界面净化，继续清理；用户会员等级、认证、身份不伪造；仅本地图标皮肤展示开放，不声称取得服务端权益
+- 只读基础净化兼容开关和原生参数，不读取旧皮肤配置；只写独立轻享版极简键，不写其他插件设置，不发起额外网络请求
 - 所有分支非 JSON、非对象及未知响应均安全透传，处理失败回退原正文且仅结束一次
 - 需启用 MitM
 
-## 本次移除范围
+## 轻享版原生极简页面与图标皮肤
 
-- 删除 `tabSkin`、`skinPreview`、`appIcons` 三个路由和全部处理，以及 lpx 对应三条响应规则。`/2/!/client/light_skin` 不再设置 `canUse`；`/littleskin/preview` 不再开放 `skin_info.status`；`/aj/appicon/list` 不再改写 `cardType/tag`。
-- 删除 `mainConfig.tabIconVersion`、`mainConfig.tabIconPath` 的读取及版本/下载地址替换；仅保留仍在使用的基础净化开关兼容，不写入、不删除用户原有存储。
-- 删除仅为已停用旧脚本样本保留、当前 lpx 不可达的七个业务死路由：`/2/video/tiny_stream_video_list`、`/2/video/tiny_stream_mid_detail`、`/2/statuses/video_mixtimeline`、`/2/guest/timeline`、`/2/guest/statuses_unread_hot_timeline`、`/2/statuses/unread_topic_timeline`、`/2/statuses/container_detail_mix`，以及旧开屏 `/v1/ad/preload`。
-- 同时删除 `legacyVideo/legacyHome/legacyTopic` 分派、旧视频 `video_info` 专属删字段和旧超话按 `follow` 按钮过滤逻辑；这些接口现在不匹配插件且响应逐字透传，不以删除断言代替验证。
-- 现行主版广告净化、开屏 v2/v3、任务红包、会员促销与装饰净化、轻享版六 action、直连/QUIC 规则和五项开关全部保留。`video/home_channels` 是当前 lpx 可达接口，其未知频道透传边界仍保留。
+本轮最新需求取代此前“删除全部皮肤解锁”的要求。主版仍为主要维护对象，轻享版使用同一 JS，不另列独立版本。
 
-轻享版命名核验：2026-12-10 只读核对上述上游 `WeiboPure.plugin` 描述，明确标注“微博轻享版”，且其轻享版入口继续使用 `weibointl.api` 域名。因此保留现有六 action 实际兼容并将处理函数命名为 `cleanLite`，不因域名含 `intl` 误删；未引入上游图标解锁、身份伪造或额外设置功能。此核验只确认命名和入口对应关系，不等同于本机真机全场景验证。
+- `portal.php?a=simple` 只对 `data.cards[].items[]` 中白名单 ID 回填数值 `content`，设置条目 `status="10"`，不改未知项。
+- 独立持久化键为 `Logic.Weibo.LiteSimple.v1`，默认值为：
+  ```json
+  {"1":1,"32":1,"5":1,"29":1,"8":0,"2":1,"28":0,"6":1,"7":1,"33":1,"3":1,"9":1,"36":1,"35":1,"25":0}
+  ```
+- `a=simple_setting` 在**请求阶段本地应答**：URL 解码 `content` 的逗号分隔 `id:value`，仅接受上述 ID 和严格的 `0/1`。合法重复 ID 末值生效，未提供的 ID 保留；任一非法项则整次拒绝。仅持久化返回 `true` 后回本地 HTTP 200 / `retcode=0`；缺参、编码错误或写失败返回本地 503 / 非零码，**不把设置发送给服务端，也不伪造写成功**。JS 另保留响应阶段兼容处理，但当前插件只为此 action 注册请求规则。
+- `open_app` 的首页推荐由 1 控制；趋势入口由 29/8/2/28/6/7 的 OR 控制；文娱 3、同城 9、消息趋势 35 控制对应已有协议展示字段；25 关闭时清空现有助手名称/URL数组。开启原生极简与更换图标入口，不改会员等级、到期时间、认证、计数、PDF 或原图下载权限。
+- `discover_all` 对应 `trends=33`、`native_topic=32`、`native_tl=5`。`trends` 对应 `user_footprint=29`、`banner=8`、`discover=2`、`profile_accessrecord=28`、`topics=6`、`native_content=7`，移除关闭项时同步过滤 `order`；33/3/9/36 全关闭才隐藏搜索块。横幅广告无论偏好均清理，未知模块、正常内容及分页保留。15 项均可保存和读回；未有独立字段证据的开关不凭空猜测协议。
+- 轻享图标仅处理显式列举的 `appicon/iconstyle/icon/skin` 读取 action，且节点须有 `icon_id/icon_name`；沿 `card/cards/items/list/icons/data` 容器递归。图标节点为可选 `status=0`，清已有 `forbidden/need_vip/lock/is_lock` 并开放已有 `have`，不等同于设置条目的 `status="10"`。不遍历 `user/vip_info`，不伪造动作 retcode，不拦截 `icon_delete` 等写动作。动作名尚无本机真实 HAR 验证，不做上游的任意包含 icon/skin 宽匹配。
+- 主版只读接口：api/mapi 的 `/2/!/client/light_skin` 设置 `data.canUse=1`；`new.vip.weibo.cn/com` 的 `/aj/appicon/list` 修改现有 `cardType=2`，`/aj/iconstyle/list` 设置 `have=true`，`/littleskin/preview` 设置现有 `skin_info.status=1`。相邻路径不拦截，不改用户身份或客户端版本/下载地址。
+- 不恢复 `tabIconVersion/tabIconPath`，不恢复七个业务死路由及其旧分派。开屏的版本路径由下节说明。
+- 首页 `allgroups/v2` 保留完整 `homeFeed/homeHot`，不靠删推荐页实现隐藏，避免轻享版关注空白。
 
 ## 验证
 
@@ -88,6 +95,7 @@ node Loon/Script/Weibo/tests/configuration.cjs
 node Loon/Script/Weibo/tests/rewards.cjs
 node Loon/Script/Weibo/tests/single-runtime.cjs
 node Loon/Script/Weibo/tests/har-options.cjs
+node Loon/Script/Weibo/tests/lite-settings.cjs
 # 可选：默认强净化在本地HAR上的正文、身份、计数、分页及幂等不变量
 node Loon/Script/Weibo/tests/har-default.cjs <本地HAR路径>
 # 可选：回放本地 HAR 中的详情广告、评论及资料头部领会员横幅
@@ -104,6 +112,4 @@ node Loon/Script/Weibo/tests/notice-profile.cjs <本地HAR路径>
 
 HAR 回放验证响应结构和正常内容保留；手机界面的实际隐藏效果需真机验证。旧 `cleanup.cjs` / `detail-profile.cjs` 的 HAR 分支显式关闭本次新增装饰与奖励处理，继续逐字检查原有目标；默认强净化另由 `har-default.cjs` 验证内容、身份、计数、分页及幂等不变量，具体新增字段由合成测试逐类断言。
 
-本次清理验证：9 套离线回归共 146 项通过，并通过所有 JS/CJS 语法检查及 `git diff --check`。旧解锁断言已替换为不拦截和逐字透传断言；七个业务死路由和旧开屏 v1 也实际验证不匹配 lpx 且原样返回。`single-runtime.cjs` 12 项覆盖全部 7 条响应规则使用同一个缓存版本 URL、轻享版六 action 在 cn/com 的精确入口、皮肤图标及相邻接口的权限/身份透传、旧皮肤配置无效且字段不再读取、基础净化开关仍有效、主版广告正常移除但不伪造身份、五开关隔离、非 JSON 安全回退、单次结束、幂等以及无网络/无写配置。`har-options.cjs` 在临时目录生成纯虚构 HAR，实际执行全部 5 个可选 HAR 回放分支；不使用或保存个人抓包。
-
-上一轮已记录的本地个人 HAR 只读复验（本次未重新读取）：默认回放 17 份 JSON 响应、16 份有改写、0 份不变量失败；详情广告/会员横幅精确回放移除 2 张广告和 2 个横幅，并保留 3 份评论响应。该 HAR 不覆盖发现接口，也缺少旧浮窗/投票和动态全覆盖用例，故 `har-replay.cjs`、`cleanup.cjs <HAR>` 与 `notice-profile.cjs <HAR>` 的真实样本完整覆盖仍不满足，不能宣称这些真实场景已通过；其可选代码路径已通过前述纯合成 HAR 验证。真机界面及服务端实验变化仍需设备验证。未输出或提交个人 HAR 正文、Cookie 或凭证；未复制外部上游代码。
+本轮新增功能使用纯虚构数据验证，不读取或提交个人 HAR、Cookie、token。广告/正文/身份/计数/分页不变量及合成 HAR 可选分支保留。真机原生极简页面、图标接口 action 名、服务端校验及实验变化仍需设备验证；本地展示开放不承诺服务端授权或会员权益。上游无明确许可证，仅依据接口行为独立实现，未复制代码表达。

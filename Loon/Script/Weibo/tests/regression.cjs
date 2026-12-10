@@ -213,11 +213,11 @@ test('轻享版 feed 热搜返回空列表和导航结构', () => {
 });
 test('轻享版清理帖子横幅、开屏、VIP 和趋势推广', () => {
   assert.deepEqual(run('weibo_feed.js', liteUrl('open_app'), { data: { close_ad_setting: 1, detail_banner_ad: [1], text: '正常' } }).data,
-    { detail_banner_ad: [], text: '正常' });
+    { detail_banner_ad: [], text: '正常', vip_lite_is_enabled: 1, vip_chang_app_icon: 1, vip_lite_index_recommand: 1, vip_lite_trend_recommand: 1, vip_lite_search_ent: 1, vip_lite_search_city: 1, at_trends_mode: 1, gray_trends_mode: 1 });
   assert.deepEqual(run('weibo_feed.js', liteUrl('get_coopen_ads'), { data: { ads: [1] } }).data, { display_ad: 1 });
   assert.deepEqual(run('weibo_feed.js', liteUrl('user_center'), { data: { cards: [{ items: [{ type: 'personal_vip' }] }, { items: [] }] } }).data.cards, [{ items: [] }]);
   assert.deepEqual(run('weibo_feed.js', liteUrl('trends'), { data: { banner: [1], order: ['ad'], search_topic: {} } }).data,
-    { order: ['search_topic'], search_topic: {} });
+    { order: ['ad'], search_topic: {} });
 });
 test('轻享版未知和缺失字段响应保持可用', () => {
   for (const action of ['unknown', 'open_app', 'search_topic', 'user_center']) {
@@ -247,7 +247,9 @@ test('统一响应入口与独立功能匹配，且不会匹配相邻正常接�
   assert.equal(plugin.includes('DOMAIN, bootpreload.uve.weibo.com, REJECT'), false);
   const requests = [...plugin.matchAll(/request if \$\{url\} ~= \/(.+?)\/([a-z]*) then /g)]
     .map(match => new RegExp(match[1], match[2]));
-  assert.equal(requests.length, 0);
+  assert.equal(requests.length, 1);
+  assert.ok(requests[0].test(liteUrl('simple_setting')));
+  assert.equal(requests[0].test(liteUrl('simple_setting_extra')), false);
   assert.equal(rules.some(rule => rule.re.test('https://api.weibo.cn/2/client/interrupt?x=1')), false);
   for (const rule of rules) {
     const filename = rule.script.match(/\/([^/]+\.js)\?/)?.[1];

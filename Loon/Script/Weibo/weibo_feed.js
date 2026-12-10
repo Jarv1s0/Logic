@@ -1,8 +1,9 @@
 /**
  * 微博单一响应运行入口：官方主版与轻享版，由本仓库维护。
- * 不注入设置入口、不加载远程代码、不写入持久配置；未知结构保持原样。
+ * 不注入设置入口、不加载远程代码；轻享版极简页面仅保存独立本地偏好，未知结构保持原样。
  */
 const BUSINESS_ROUTES = Object.freeze({
+  '/2/!/client/light_skin': 'lightSkin',
   '/2/checkin/popup': 'taskDisplay',
   '/2/checkin/info': 'taskDisplay',
   '/2/checkin/list': 'taskDisplay',
@@ -50,6 +51,15 @@ const BOOT_ROUTES = Object.freeze({
   'bootrealtime.uve.weibo.com/v3/ad/realtime': 'boot',
   'wbapp.uve.weibo.com/wbapplua/wbpullad.lua': 'boot'
 });
+// 独立于 mainConfig；仅此 15 项可由客户端原生极简页面写入。
+const LITE_SETTINGS_KEY = 'Logic.Weibo.LiteSimple.v1';
+const LITE_DEFAULTS = Object.freeze({
+  '1': 1, '32': 1, '5': 1, '29': 1, '8': 0, '2': 1, '28': 0, '6': 1,
+  '7': 1, '33': 1, '3': 1, '9': 1, '36': 1, '35': 1, '25': 0
+});
+const LITE_ACTIONS = Object.freeze(['open_app', 'get_searching_info', 'search_topic',
+  'get_coopen_ads', 'trends', 'user_center', 'simple', 'simple_setting', 'discover_all',
+  'appicon', 'iconstyle', 'icon', 'skin']);
 const ME_CARD_PROMOTIONS = new Set([
   '100505_-_ewbshopping1', '100505_-_diamond', '100505_-_renwu', '100505_-_jingran2026',
   '100505_-_aibanliao', '100505_-_newlvzhou2', '100505_-_mianliuliang', '100505_-_worldcup'
@@ -66,6 +76,16 @@ const PROMOTION_FLOAT_TYPES = new Set([
 ]);
 
 (function () {
+  // 请求阶段完全本地保存，既不发送写入到服务端，也不把失败伪装成成功。
+  if (typeof $response === 'undefined') {
+    if (resolveRoute($request.url) !== 'lite' || queryValue($request.url, 'a') !== 'simple_setting') {
+      $done({}); return;
+    }
+    const result = saveLiteSettings({ retcode: -1, info: '本地设置未保存', data: [] }, readLiteSettings());
+    $done({ response: { status: result.retcode === 0 ? 200 : 503,
+      headers: { 'Content-Type': 'application/json; charset=utf-8' }, body: JSON.stringify(result) } });
+    return;
+  }
   const original = $response.body;
   let body = original;
   const config = {
@@ -149,8 +169,12 @@ const PROMOTION_FLOAT_TYPES = new Set([
       return BUSINESS_ROUTES[path] || null;
     }
     if (/^weibointl\.api\.weibo\.c(?:n|om)$/.test(host) && path === '/portal.php') {
-      const action = /[?&]a=([^&#]+)/.exec(url)?.[1];
-      if (['open_app', 'get_searching_info', 'search_topic', 'get_coopen_ads', 'trends', 'user_center'].includes(action)) return 'lite';
+      if (LITE_ACTIONS.includes(queryValue(url, 'a'))) return 'lite';
+    }
+    if (/^new\.vip\.weibo\.c(?:n|om)$/.test(host)) {
+      if (path === '/aj/appicon/list') return 'desktopIcons';
+      if (path === '/aj/iconstyle/list') return 'iconStyles';
+      if (path === '/littleskin/preview') return 'littleSkin';
     }
     if (host === 'm.weibo.cn' && path === '/c/mecard/cardv3') return 'meCards';
     if (host === 'm.weibo.cn' && path === '/c/checkin/ug/v2/signin/signin') return 'taskCenter';
@@ -159,6 +183,19 @@ const PROMOTION_FLOAT_TYPES = new Set([
   function processResponse(data) {
     switch (route) {
       case 'lite': return cleanLite(data);
+      case 'lightSkin':
+        if (isObject(data.data)) data.data.canUse = 1;
+        break;
+      case 'littleSkin':
+        if (isObject(data.data?.skin_info)) data.data.skin_info.status = 1;
+        break;
+      case 'desktopIcons': case 'iconStyles':
+        if (Array.isArray(data.data?.list)) for (const item of data.data.list) {
+          if (!isObject(item)) continue;
+          if (route === 'desktopIcons' && Object.hasOwnProperty.call(item, 'cardType')) item.cardType = 2;
+          if (route === 'iconStyles') item.have = true;
+        }
+        break;
       case 'home': case 'discovery': case 'search': case 'profile': case 'detail': case 'video':
         cleanContent(data);
         if (route === 'detail') cleanDetail(data);
@@ -274,9 +311,70 @@ const PROMOTION_FLOAT_TYPES = new Set([
       case 'videoChannels': break;
     }
   }
-  // 轻享版沿用 weibointl.api 域名的六个 action 净化行为；不加载外部代码。
+  function queryValue(url, name) {
+    const query = url.split('#')[0].split('?')[1] || '';
+    for (const part of query.split('&')) {
+      const equals = part.indexOf('=');
+      if (equals < 0 || part.slice(0, equals) !== name) continue;
+      try { return decodeURIComponent(part.slice(equals + 1).replace(/\+/g, ' ')); }
+      catch (_) { return undefined; }
+    }
+  }
+  function readLiteSettings() {
+    const settings = { ...LITE_DEFAULTS };
+    try {
+      const saved = JSON.parse($persistentStore.read(LITE_SETTINGS_KEY));
+      if (isObject(saved)) for (const id of Object.keys(settings)) {
+        if (saved[id] === 0 || saved[id] === 1) settings[id] = saved[id];
+      }
+    } catch (_) {}
+    return settings;
+  }
+  function saveLiteSettings(response, settings) {
+    const content = queryValue($request.url, 'content');
+    if (typeof content !== 'string' || !content.trim()) return response;
+    const next = { ...settings };
+    for (const pair of content.split(',')) {
+      const match = /^\s*(\d+)\s*:\s*([01])\s*$/.exec(pair);
+      // 混合非法数据整体拒绝，避免客户端以为全部设置已生效。
+      if (!match || !Object.hasOwnProperty.call(LITE_DEFAULTS, match[1])) return response;
+      next[match[1]] = Number(match[2]);
+    }
+    try {
+      if ($persistentStore.write(JSON.stringify(next), LITE_SETTINGS_KEY) !== true) return response;
+    } catch (_) { return response; }
+    return { ...response, retcode: 0, info: '操作成功', data: [] };
+  }
+  function unlockLiteIcons(value) {
+    if (Array.isArray(value)) { value.forEach(unlockLiteIcons); return; }
+    if (!isObject(value)) return;
+    // 仅识别图标节点；不沿 user/vip_info 遍历，不触碰会员身份。
+    if (Object.hasOwnProperty.call(value, 'icon_id') || Object.hasOwnProperty.call(value, 'icon_name')) {
+      value.status = 0;
+      if (Object.hasOwnProperty.call(value, 'forbidden')) value.forbidden = 0;
+      for (const key of ['need_vip', 'lock', 'is_lock']) if (Object.hasOwnProperty.call(value, key)) value[key] = 0;
+      if (Object.hasOwnProperty.call(value, 'have')) value.have = true;
+      if (value.img === 'ic_card_supervip') value.img = '';
+    }
+    for (const key of ['card', 'cards', 'items', 'list', 'icons', 'data']) {
+      if (value[key] && typeof value[key] === 'object') unlockLiteIcons(value[key]);
+    }
+  }
+  // 轻享版继续使用 portal.php，原生极简页控制本地偏好。
+
   function cleanLite(response) {
-    const action = /[?&]a=([^&#]+)/.exec($request.url)?.[1];
+    const action = queryValue($request.url, 'a');
+    const settings = readLiteSettings();
+    if (action === 'simple_setting') return saveLiteSettings(response, settings);
+    if (['appicon', 'iconstyle', 'icon', 'skin'].includes(action)) {
+      unlockLiteIcons(response.data);
+      return response;
+    }
+    if (action === 'discover_all' && Array.isArray(response.data)) {
+      const controls = { trends: '33', native_topic: '32', native_tl: '5' };
+      response.data = response.data.filter(item => !controls[item?.type] || settings[controls[item.type]] === 1);
+      return response;
+    }
     if (action === 'get_searching_info') return {
       data: { expiration_time: '86400', cards: [{ tip: '搜索微博', word: '' }] }, info: '', retcode: 0
     };
@@ -290,12 +388,43 @@ const PROMOTION_FLOAT_TYPES = new Set([
     const data = response.data;
     if (!isObject(data)) return response;
     switch (action) {
+      case 'simple':
+        if (Array.isArray(data.cards)) for (const card of data.cards) {
+          if (!Array.isArray(card?.items)) continue;
+          for (const item of card.items) {
+            if (!isObject(item) || !Object.hasOwnProperty.call(settings, String(item.id))) continue;
+            item.content = settings[String(item.id)];
+            item.status = '10';
+            if (Object.hasOwnProperty.call(item, 'img')) item.img = '';
+          }
+        }
+        break;
       case 'open_app':
+        data.vip_lite_is_enabled = 1;
+        data.vip_chang_app_icon = 1;
+        data.vip_lite_index_recommand = settings['1'];
+        data.vip_lite_trend_recommand = ['29', '8', '2', '28', '6', '7'].some(id => settings[id] === 1) ? 1 : 0;
+        data.vip_lite_search_ent = settings['3'];
+        data.vip_lite_search_city = settings['9'];
+        data.at_trends_mode = settings['35'];
+        data.gray_trends_mode = settings['35'];
+        if (settings['25'] === 0) {
+          if (Array.isArray(data.assistant_name)) data.assistant_name = [];
+          if (Array.isArray(data.assistant_url)) data.assistant_url = [];
+        }
         delete data.close_ad_setting;
         if (data.detail_banner_ad) data.detail_banner_ad = [];
         break;
       case 'get_coopen_ads': response.data = { display_ad: 1 }; break;
-      case 'trends': delete data.banner; data.order = ['search_topic']; break;
+      case 'trends': {
+        const controls = { user_footprint: '29', banner: '8', discover: '2', profile_accessrecord: '28', topics: '6', native_content: '7' };
+        const removed = new Set(['banner']); // 横幅广告始终清理。
+        for (const key of Object.keys(controls)) if (settings[controls[key]] === 0) removed.add(key);
+        if (['33', '3', '9', '36'].every(id => settings[id] === 0)) removed.add('search_topic');
+        for (const key of removed) delete data[key];
+        if (Array.isArray(data.order)) data.order = data.order.filter(key => !removed.has(key));
+        break;
+      }
       case 'user_center':
         if (Array.isArray(data.cards)) data.cards = data.cards.filter(card => card?.items?.[0]?.type !== 'personal_vip');
         break;

@@ -1,4 +1,4 @@
-// 单一运行文件：主版/轻享版入口与已删除解锁、历史路由的透传回归。
+// 单一运行文件：主版/轻享版入口与本地展示解锁、历史路由的透传回归。
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,7 +9,7 @@ const plugin = fs.readFileSync(path.join(root, '../../weibo.lpx'), 'utf8');
 const rules = [...plugin.matchAll(/response if \$\{url\} ~= \/(.+?)\/([a-z]*) then script\("([^"]+)"\)/g)]
   .map(m => ({ re: new RegExp(m[1], m[2]), url: m[3] }));
 const lite = (action, host = 'weibointl.api.weibo.cn') => `https://${host}/portal.php?auth=synthetic&a=${action}`;
-const actions = ['open_app', 'get_searching_info', 'search_topic', 'get_coopen_ads', 'trends', 'user_center'];
+const actions = ['open_app', 'get_searching_info', 'search_topic', 'get_coopen_ads', 'trends', 'user_center', 'simple', 'discover_all', 'appicon', 'iconstyle', 'icon', 'skin'];
 const skins = ['https://api.weibo.cn/2/!/client/light_skin', 'https://new.vip.weibo.cn/littleskin/preview',
   'https://new.vip.weibo.cn/aj/appicon/list'];
 const off = { simpleMode: false, hideRecommendations: false, hideVoteEntry: false, hideRewards: false, homeAutoRefresh: false };
@@ -19,7 +19,7 @@ function run(url, input, stored = null, argument, raw = false) {
   let calls = 0, output;
   vm.runInNewContext(source, {
     $request: { url }, $response: { body: raw ? input : JSON.stringify(input) }, $argument: argument,
-    $persistentStore: { read(key) { assert.equal(key, 'mainConfig'); return stored; }, write() { assert.fail('禁止写入配置'); } },
+    $persistentStore: { read(key) { assert.ok(['mainConfig', 'Logic.Weibo.LiteSimple.v1'].includes(key)); return key === 'mainConfig' ? stored : null; }, write() { assert.fail('禁止写入配置'); } },
     $httpClient: { get() { assert.fail('禁止网络请求'); }, post() { assert.fail('禁止网络请求'); } },
     $done(value) { calls++; output = value.body; }, console: { log() {} }
   }, { timeout: 5000 });
@@ -35,9 +35,9 @@ function transparent(url, body, stored = null, argument) {
   assert.equal(rules.some(rule => rule.re.test(url)), false, '不应拦截：' + url);
   assert.equal(run(url, body, stored, argument, true), body, '必须逐字透传：' + url);
 }
-test('运行目录只有一个 JS，全部七条规则共用带缓存标识 URL', () => {
+test('运行目录只有一个 JS，全部响应规则共用带缓存标识 URL', () => {
   assert.deepEqual(fs.readdirSync(root).filter(name => name.endsWith('.js')), ['weibo_feed.js']);
-  assert.equal(rules.length, 7);
+  assert.equal(rules.length, 8);
   assert.equal(new Set(rules.map(rule => rule.url)).size, 1);
   assert.match(rules[0].url, /\/weibo_feed\.js\?v=\d+$/);
   assert.doesNotMatch(source, /new Env|\beval\(|\brequire\(|\$httpClient|\$task|\$prefs/);
@@ -52,21 +52,17 @@ test('轻享版六个 action 在 cn/com 均只命中单入口；相邻 action �
     }
   }
 });
-test('皮肤图标及相邻接口 cn/com api/mapi 不拦截且保留权限身份和原始格式', () => {
-  const body = ' { "data": { "canUse": 0, "skin_info": { "status": 0 }, "list": [{ "cardType": "1", "tag": "会员", "version": 5, "downloadlink": "original" }], "vip": 0, "mbrank": 0, "verified": false } }\n';
-  const urls = [...skins, 'https://mapi.weibo.cn/2/!/client/light_skin'];
-  for (const url of urls.flatMap(url => [url, url.replace('.cn', '.com')])) {
-    for (const suffix of ['', '?id=synthetic', '#result', '_extra?id=1', '/normal']) {
-      transparent(url + suffix, body);
-      transparent(url + suffix, body, null, off);
-    }
+test('图标皮肤精确只读入口可达，相邻路径仍不拦截', () => {
+  const body = ' { "data": { "vip": 0 } } ';
+  for (const url of [...skins, 'https://mapi.weibo.cn/2/!/client/light_skin', 'https://new.vip.weibo.cn/aj/iconstyle/list'].flatMap(url => [url, url.replace('.cn', '.com')])) {
+    routed(url); routed(url + '?id=synthetic');
+    for (const suffix of ['_extra', '/normal', '/']) transparent(url + suffix, body);
   }
 });
-test('旧皮肤配置不再改变响应，缺失损坏和历史边界配置均透传', () => {
-  const body = ' { "data": { "canUse": 0, "list": [{ "version": 1, "downloadlink": "old" }] } } ';
-  for (const stored of [null, '{broken', 'null', '[]', '{}', ...[99, 100, 101, '200'].map(version =>
-    JSON.stringify({ tabIconVersion: version, tabIconPath: 'https://example.invalid/skin.zip' }))]) {
-    for (const url of skins) transparent(url, body, stored);
+test('旧皮肤配置不再改变版本下载地址', () => {
+  const input = { data: { list: [{ version: 1, downloadlink: 'old' }] } };
+  for (const stored of [null, '{broken', JSON.stringify({tabIconVersion: 200, tabIconPath: 'old'})]) {
+    assert.deepEqual(run(skins[2], input, stored), input);
   }
 });
 test('旧配置只读取基础净化键，绝不访问皮肤配置字段', () => {
@@ -128,9 +124,9 @@ test('非 JSON/非对象逐字透传且仅结束一次，不输出响应内容',
 });
 test('未知身份图标接口透传，未修改正文保留格式，净化幂等', () => {
   const body = '{ "data": { "vip": 0, "mbrank": 0 }, "keep": 1 }';
-  for (const url of ['https://example.invalid/aj/appicon/list', 'https://new.vip.weibo.cn/aj/iconstyle/list',
-    lite('get_user'), lite('appicon'), lite('unknown'), lite('open_app_extra')]) transparent(url, body);
-  assert.equal(run(lite('open_app'), body, null, undefined, true), body);
+  for (const url of ['https://example.invalid/aj/appicon/list', 'https://new.vip.weibo.cn/aj/iconstyle/save',
+    lite('get_user'), lite('appicon_delete'), lite('unknown'), lite('open_app_extra')]) transparent(url, body);
+  assert.equal(run(lite('unknown'), body, null, undefined, true), body);
   for (const action of actions) {
     const url = lite(action);
     const output = run(url, { data: { cards: [], close_ad_setting: 1 } });
