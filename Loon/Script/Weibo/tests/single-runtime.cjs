@@ -37,7 +37,7 @@ function transparent(url, body, stored = null, argument) {
 }
 test('运行目录只有一个 JS，全部响应规则共用带缓存标识 URL', () => {
   assert.deepEqual(fs.readdirSync(root).filter(name => name.endsWith('.js')), ['weibo.js']);
-  assert.equal(rules.length, 8);
+  assert.equal(rules.length, 9);
   assert.equal(new Set(rules.map(rule => rule.url)).size, 1);
   assert.match(rules[0].url, /\/weibo\.js\?v=\d+$/);
   assert.doesNotMatch(source, /new Env|\beval\(|\brequire\(|\$httpClient|\$task|\$prefs/);

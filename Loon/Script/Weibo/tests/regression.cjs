@@ -247,9 +247,10 @@ test('统一响应入口与独立功能匹配，且不会匹配相邻正常接�
   assert.equal(plugin.includes('DOMAIN, bootpreload.uve.weibo.com, REJECT'), false);
   const requests = [...plugin.matchAll(/request if \$\{url\} ~= \/(.+?)\/([a-z]*) then /g)]
     .map(match => new RegExp(match[1], match[2]));
-  assert.equal(requests.length, 1);
-  assert.ok(requests[0].test(liteUrl('simple_setting')));
-  assert.equal(requests[0].test(liteUrl('simple_setting_extra')), false);
+  const preload = 'https://ai.s.weibo.com/api/chat/pm/preload.json';
+  assert.equal(requests.filter(re => re.test(liteUrl('simple_setting'))).length, 1);
+  assert.equal(requests.filter(re => re.test(preload)).length, old ? 0 : 1);
+  assert.equal(requests.some(re => re.test(liteUrl('simple_setting_extra')) || re.test(preload + '_extra')), false);
   assert.equal(rules.some(rule => rule.re.test('https://api.weibo.cn/2/client/interrupt?x=1')), false);
   for (const rule of rules) {
     const filename = rule.script.match(/\/([^/]+\.js)\?/)?.[1];

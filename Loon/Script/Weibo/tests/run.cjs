@@ -10,8 +10,8 @@ function execute(args) {
   if (result.status !== 0) process.exit(result.status || 1);
 }
 for (const file of checks) execute(['--check', file]);
-for (const suite of ['regression', 'feed', 'cleanup', 'notice-profile', 'detail-profile', 'configuration', 'rewards', 'single-runtime', 'har-options', 'lite-settings', 'boot-orders']) {
+for (const suite of ['regression', 'feed', 'cleanup', 'notice-profile', 'detail-profile', 'configuration', 'rewards', 'single-runtime', 'har-options', 'lite-settings', 'boot-orders', 'message-ai']) {
   console.log('\n=== ' + suite + ' ===');
   execute([path.join(__dirname, suite + '.cjs')]);
 }
-console.log('\n全部 11 套离线回归（170 项）与 JS/CJS 语法检查通过。');
+console.log('\n全部 12 套离线回归（181 项）与 JS/CJS 语法检查通过。');
