@@ -1,6 +1,6 @@
 # 微博响应净化
 
-[插件](../weibo.lpx) 只有一个配置文件，全部响应（国内版、国际版、皮肤与图标）都由唯一运行 JS [weibo_feed.js](../Script/Weibo/weibo_feed.js) 处理。测试保留在独立的 `tests/` 目录，不属于运行依赖；无需安装其他微博脚本。
+[插件](../weibo.lpx) 只有一个配置文件，全部响应（官方主版与轻享版）都由唯一运行 JS [weibo_feed.js](../Script/Weibo/weibo_feed.js) 处理。测试保留在独立的 `tests/` 目录，不属于运行依赖；无需安装其他微博脚本。
 
 ## 功能
 
@@ -31,7 +31,7 @@
 
 参数优先级：**默认值 → 兼容旧 `mainConfig` → 有效原生参数逐项覆盖**。`simpleMode` 统一控制旧的 `hideHomeTabAvatar`、`hideHomeTabRedDot`、`hideMessageTabNumber`、`hideFeedAiButton`、`hidePlaybackCompletionActions`；未传此参数时，旧的五个独立布尔值继续生效。旧 `homeAutoRefresh: null` 仍表示保持原值，但有效原生参数可以覆盖它。
 
-支持 Loon 对象参数、JSON 对象字符串及 `key=value&key=value` 字符串；布尔值、`1/0` 和对应字符串均可，字符串忽略大小写和首尾空格。缺失、空值、未展开占位符、损坏参数或未知键不会误判为开启/关闭；无效项回退到原配置，重复键以末项为准。只读旧设置，不写入或迁移 `mainConfig`，不注入 App 设置页。
+支持 Loon 对象参数、JSON 对象字符串及 `key=value&key=value` 字符串；布尔值、`1/0` 和对应字符串均可，字符串忽略大小写和首尾空格。缺失、空值、未展开占位符、损坏参数或未知键不会误判为开启/关闭；无效项回退到原配置，重复键以末项为准。只读旧设置，不写入或迁移 `mainConfig`，不注入 App 设置页。轻享版另外使用 App 原有极简页面控制以下 15 项本地偏好，不增加 Loon 参数。
 
 ## 新增任务红包与界面清理
 
@@ -52,15 +52,40 @@
 ## 维护边界
 
 - 仅处理已识别的广告结构，未知字段和结构默认透传
-- 国内版统一处理 43 个业务入口（含更多功能与任务中心）和 3 个开屏入口；不改写请求或 `networktype`
+- 业务、图标与开屏仅处理精确注册入口；普通业务不改写请求或 `networktype`，极简设置为唯一专用本地请求应答
 - 仅对 `weibo.cn`、`weibo.com`、`weibocdn.com` 配置直连；`weibo.cn/com` 的 QUIC 拒绝规则排在直连之前，以回退 HTTP/2 并保障 MitM；未加入 `connect.qq.com`、`sina.cn` 等广域直连
-- 国际版、皮肤与图标已合并到唯一运行文件；原六个独立/历史运行脚本已清理，不再保留死代码、Env 框架或 `eval` 分派。历史响应回归也只执行当前单入口，未配置的旧接口仅保留精确兼容路由，不扩大插件拦截范围
-- 五项原生参数的名称、默认值和国内版行为与收敛前一致；它们不改变国际版、皮肤及图标行为
-- 国际版保持六项 action：清理开屏/横幅、趋势和会员卡推广，移除搜索默认词、置顶热搜及 feed 热搜，同时保留正常词与导航结构
-- 皮肤默认仅设置 `data.canUse=1`，预览设置 `data.skin_info.status=1`；旧 `mainConfig.tabIconVersion`（至少 100）配合 `tabIconPath` 时仍替换列表版本及下载链接。没有自定义配置时不替换；不增加原生参数或写入设置
-- 图标列表仅将 `cardType` 设为字符串 `"2"`、`tag` 设为空字符串，保留图标内容和会员身份；所有分支非 JSON、非对象及未知响应均安全透传，处理失败回退原正文且仅结束一次
-- 仅读取上述兼容开关和原生参数及皮肤配置，不写其他插件的设置，不发起额外网络请求
+- 仅维护官方主版，兼容轻享版；二者共用唯一运行文件，不注入设置入口、Env 框架或 `eval` 分派
+- 五项原生参数的名称、默认值和主版行为不变；轻享版保留六项既有广告净化并增加原生极简偏好，自动刷新仍作为明确用户偏好保留
+- 轻享版沿用 `weibointl.api.weibo.cn/com` 的 `portal.php`，保留 `open_app`、`get_searching_info`、`search_topic`、`get_coopen_ads`、`trends`、`user_center` 六项 action：清理开屏/横幅、趋势和会员卡推广，移除搜索默认词、置顶热搜及 feed 热搜，同时保留正常词与导航结构；不另设或宣称支持其他独立版本
+- 会员促销横幅、推广卡和已识别装饰属于界面净化，继续清理；用户会员等级、认证、身份不伪造；仅本地图标皮肤展示开放，不声称取得服务端权益
+- 只读基础净化兼容开关和原生参数，不读取旧皮肤配置；只写独立轻享版极简键，不写其他插件设置，不发起额外网络请求
+- 所有分支非 JSON、非对象及未知响应均安全透传，处理失败回退原正文且仅结束一次
 - 需启用 MitM
+
+## 轻享版原生极简页面与图标皮肤
+
+本轮最新需求取代此前“删除全部皮肤解锁”的要求。主版仍为主要维护对象，轻享版使用同一 JS，不另列独立版本。
+
+- `portal.php?a=simple` 只对 `data.cards[].items[]` 中白名单 ID 回填数值 `content`，设置条目 `status="10"`，不改未知项。
+- 独立持久化键为 `Logic.Weibo.LiteSimple.v1`，默认值为：
+  ```json
+  {"1":1,"32":1,"5":1,"29":1,"8":0,"2":1,"28":0,"6":1,"7":1,"33":1,"3":1,"9":1,"36":1,"35":1,"25":0}
+  ```
+- `a=simple_setting` 在**请求阶段本地应答**：URL 解码 `content` 的逗号分隔 `id:value`，仅接受上述 ID 和严格的 `0/1`。合法重复 ID 末值生效，未提供的 ID 保留；任一非法项则整次拒绝。仅持久化返回 `true` 后回本地 HTTP 200 / `retcode=0`；缺参、编码错误或写失败返回本地 503 / 非零码，**不把设置发送给服务端，也不伪造写成功**。JS 另保留响应阶段兼容处理，但当前插件只为此 action 注册请求规则。
+- `open_app` 的首页推荐由 1 控制；趋势入口由 29/8/2/28/6/7 的 OR 控制；文娱 3、同城 9、消息趋势 35 控制对应已有协议展示字段；25 关闭时清空现有助手名称/URL数组。开启原生极简与更换图标入口，不改会员等级、到期时间、认证、计数、PDF 或原图下载权限。
+- `discover_all` 对应 `trends=33`、`native_topic=32`、`native_tl=5`。`trends` 对应 `user_footprint=29`、`banner=8`、`discover=2`、`profile_accessrecord=28`、`topics=6`、`native_content=7`，移除关闭项时同步过滤 `order`；33/3/9/36 全关闭才隐藏搜索块。横幅广告无论偏好均清理，未知模块、正常内容及分页保留。15 项均可保存和读回；**36（热搜分类）目前仅参与搜索块整体显隐的组合判定，尚未实现单独分类筛选**：已注册接口缺少明确分类列表/标题结构的真实样本，不猜测字段或扩大未知 action；因此不能宣称 15 项都有完整独立 UI 效果。
+- 轻享图标仅处理显式列举的 `appicon/iconstyle/icon/skin` 读取 action，且节点须有 `icon_id/icon_name`；沿 `card/cards/items/list/icons/data` 容器递归。图标节点为可选 `status=0`，清已有 `forbidden/need_vip/lock/is_lock` 并开放已有 `have`，不等同于设置条目的 `status="10"`。不遍历 `user/vip_info`，不伪造动作 retcode，不拦截 `icon_delete` 等写动作。动作名尚无本机真实 HAR 验证，不做上游的任意包含 icon/skin 宽匹配。
+- 主版只读接口：api/mapi 的 `/2/!/client/light_skin` 设置 `data.canUse=1`；`new.vip.weibo.cn/com` 的 `/aj/appicon/list` 修改现有 `cardType=2`，`/aj/iconstyle/list` 设置 `have=true`，`/littleskin/preview` 设置现有 `skin_info.status=1`。相邻路径不拦截，不改用户身份或客户端版本/下载地址。
+- 不恢复 `tabIconVersion/tabIconPath`，不恢复七个业务死路由及其旧分派。开屏的版本路径由下节说明。
+- 首页 `allgroups/v2` 保留完整 `homeFeed/homeHot`，不靠删推荐页实现隐藏，避免轻享版关注空白；`c=weicoabroad` 时连默认分组和子分组排序也逐字保留，主版仍默认最新微博。
+
+## 双端开屏预下载订单
+
+- 精确处理 `bootpreload.uve.weibo.com/v<数字>/ad/preload`、`sdkapp.uve.weibo.com/interface/sdk/sdkad.php`、`wbapp.uve.weibo.com/preload/get_ad` 和 `/wbapplua/wbpullad.lua`，继续保留已有 `bootrealtime.../v3/ad/realtime`。数字版本含 v1 是最新开屏要求，不代表恢复旧业务死路由。
+- 清空存在且为数组的 `ads`、`ads.creatives`、`cached_ad.ads`；保留其他配置、缓存元信息、用户、正文、计数和分页。这里清的是响应携带的缓存广告订单，不承诺删除 App 已落盘的历史广告文件。
+- 保留已有间隔类型，并只将有效非负 `last_ad_show_interval/background_delay_display_time/lastAdShow_delay_display_time` 延长到至少 86400 秒，不缩短已有更长间隔。预下载识别到订单且缺少 `last_ad_show_interval` 时补入 86400，以维持既有行为。不修改定位权限和无关网络超时。
+- SDK 支持完整 JSON 对象，或严格的 `[空白]JSON对象[空白]OK[空白]` 包装；改写时保留包装前空白及完整尾部。不会从任意文本找花括号截取；JSONP、未知前后缀、多 JSON、非对象和解析失败逐字透传，处理仅结束一次。非 SDK 不接受 OK 包装。
+- 每条规则有结尾边界且使用对应主机；相邻路径、错误主机不拦截。现有 `*.weibo.cn, *.weibo.com` MITM 覆盖全部入口，不额外扩大 MITM。保留 QUIC 回退和正常业务直连。
 
 ## 验证
 
@@ -78,6 +103,8 @@ node Loon/Script/Weibo/tests/configuration.cjs
 node Loon/Script/Weibo/tests/rewards.cjs
 node Loon/Script/Weibo/tests/single-runtime.cjs
 node Loon/Script/Weibo/tests/har-options.cjs
+node Loon/Script/Weibo/tests/lite-settings.cjs
+node Loon/Script/Weibo/tests/boot-orders.cjs
 # 可选：默认强净化在本地HAR上的正文、身份、计数、分页及幂等不变量
 node Loon/Script/Weibo/tests/har-default.cjs <本地HAR路径>
 # 可选：回放本地 HAR 中的详情广告、评论及资料头部领会员横幅
@@ -94,6 +121,6 @@ node Loon/Script/Weibo/tests/notice-profile.cjs <本地HAR路径>
 
 HAR 回放验证响应结构和正常内容保留；手机界面的实际隐藏效果需真机验证。旧 `cleanup.cjs` / `detail-profile.cjs` 的 HAR 分支显式关闭本次新增装饰与奖励处理，继续逐字检查原有目标；默认强净化另由 `har-default.cjs` 验证内容、身份、计数、分页及幂等不变量，具体新增字段由合成测试逐类断言。
 
-本次单运行入口收敛验证：原 7 套无网络测试 129 项全部保留并通过（其中历史入口样本已迁到唯一运行文件）；新增 `single-runtime.cjs` 12 项及 `har-options.cjs` 5 项，共 9 套 146 项通过。新增测试检查全部 10 条插件响应规则使用同一个带缓存标识的脚本 URL、国际版六个 action、皮肤与图标的 cn/com 路由、旧皮肤配置、五开关隔离、非 JSON 安全回退、单次结束、幂等以及无网络/无写配置。`har-options.cjs` 在临时目录生成纯虚构 HAR，实际执行全部 5 个可选 HAR 回放分支；不使用或保存个人抓包。
+本轮验证：`tests/run.cjs` 全部 **11 套、170 项**通过，含新增轻享设置/图标 13 项及开屏订单/包装 11 项；所有 JS/CJS 语法检查与 `git diff --check` 通过。Loon 本地请求响应使用数值 `status:200`（与本仓库既有 Loon 请求应答形式一致），仍需真机确认当前客户端页面反馈。
 
-本地个人 HAR 只读复验：默认回放 17 份 JSON 响应、16 份有改写、0 份不变量失败；详情广告/会员横幅精确回放移除 2 张广告和 2 个横幅，并保留 3 份评论响应。该 HAR 不覆盖发现接口，也缺少旧浮窗/投票和动态全覆盖用例，故 `har-replay.cjs`、`cleanup.cjs <HAR>` 与 `notice-profile.cjs <HAR>` 的真实样本完整覆盖仍不满足，不能宣称这些真实场景已通过；其可选代码路径已通过前述纯合成 HAR 验证。真机界面及服务端实验变化仍需设备验证。未输出或提交个人 HAR 正文、Cookie 或凭证；未复制外部上游代码。
+本轮新增功能使用纯虚构数据验证，不读取或提交个人 HAR、Cookie、token。广告/正文/身份/计数/分页不变量及合成 HAR 可选分支保留。真机原生极简页面、图标接口 action 名、服务端校验及实验变化仍需设备验证；本地展示开放不承诺服务端授权或会员权益。上游无明确许可证，仅依据接口行为独立实现，未复制代码表达。
