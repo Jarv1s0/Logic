@@ -9,7 +9,7 @@ const [harPath, baseline] = process.argv.slice(2);
 assert.ok(harPath, '必须提供本地 HAR 路径');
 const har = JSON.parse(fs.readFileSync(harPath, 'utf8').replace(/^\uFEFF/, ''));
 const source = baseline
-  ? cp.execFileSync('git', ['show', `${baseline}:Loon/Script/Weibo/weibo_ads.js`], { encoding: 'utf8' })
+  ? cp.execFileSync('git', ['show', `${baseline}:Loon/Script/Weibo/weibo_feed.js`], { encoding: 'utf8' })
   : fs.readFileSync(path.join(__dirname, '..', 'weibo_feed.js'), 'utf8');
 function decode(content) {
   assert.ok(content?.text, 'HAR 必须包含响应正文');

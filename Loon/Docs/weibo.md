@@ -1,6 +1,6 @@
 # 微博响应净化
 
-[插件](../weibo.lpx) 用于国内版微博去广告与开屏净化，响应由 [weibo_feed.js](../Script/Weibo/weibo_feed.js) 处理。
+[插件](../weibo.lpx) 只有一个配置文件，全部响应（国内版、国际版、皮肤与图标）都由唯一运行 JS [weibo_feed.js](../Script/Weibo/weibo_feed.js) 处理。测试保留在独立的 `tests/` 目录，不属于运行依赖；无需安装其他微博脚本。
 
 ## 功能
 
@@ -54,13 +54,20 @@
 - 仅处理已识别的广告结构，未知字段和结构默认透传
 - 国内版统一处理 43 个业务入口（含更多功能与任务中心）和 3 个开屏入口；不改写请求或 `networktype`
 - 仅对 `weibo.cn`、`weibo.com`、`weibocdn.com` 配置直连；`weibo.cn/com` 的 QUIC 拒绝规则排在直连之前，以回退 HTTP/2 并保障 MitM；未加入 `connect.qq.com`、`sina.cn` 等广域直连
-- 国际版、皮肤和图标使用各自独立脚本；这五项新增参数仅控制国内版统一处理器；历史 `weibo_main.js`、`weibo_ads.js`、`weibo_launch.js` 不再加载
-- 仅读取上述兼容开关和原生参数，不写其他插件的设置，不发起额外网络请求
+- 国际版、皮肤与图标已合并到唯一运行文件；原六个独立/历史运行脚本已清理，不再保留死代码、Env 框架或 `eval` 分派。历史响应回归也只执行当前单入口，未配置的旧接口仅保留精确兼容路由，不扩大插件拦截范围
+- 五项原生参数的名称、默认值和国内版行为与收敛前一致；它们不改变国际版、皮肤及图标行为
+- 国际版保持六项 action：清理开屏/横幅、趋势和会员卡推广，移除搜索默认词、置顶热搜及 feed 热搜，同时保留正常词与导航结构
+- 皮肤默认仅设置 `data.canUse=1`，预览设置 `data.skin_info.status=1`；旧 `mainConfig.tabIconVersion`（至少 100）配合 `tabIconPath` 时仍替换列表版本及下载链接。没有自定义配置时不替换；不增加原生参数或写入设置
+- 图标列表仅将 `cardType` 设为字符串 `"2"`、`tag` 设为空字符串，保留图标内容和会员身份；所有分支非 JSON、非对象及未知响应均安全透传，处理失败回退原正文且仅结束一次
+- 仅读取上述兼容开关和原生参数及皮肤配置，不写其他插件的设置，不发起额外网络请求
 - 需启用 MitM
 
 ## 验证
 
 ```powershell
+# 推荐：全部离线回归与所有 JS/CJS 语法检查（含合成 HAR）
+node Loon/Script/Weibo/tests/run.cjs
+# 也可逐套运行
 node --check Loon/Script/Weibo/weibo_feed.js
 node Loon/Script/Weibo/tests/regression.cjs
 node Loon/Script/Weibo/tests/feed.cjs
@@ -69,11 +76,13 @@ node Loon/Script/Weibo/tests/notice-profile.cjs
 node Loon/Script/Weibo/tests/detail-profile.cjs
 node Loon/Script/Weibo/tests/configuration.cjs
 node Loon/Script/Weibo/tests/rewards.cjs
+node Loon/Script/Weibo/tests/single-runtime.cjs
+node Loon/Script/Weibo/tests/har-options.cjs
 # 可选：默认强净化在本地HAR上的正文、身份、计数、分页及幂等不变量
 node Loon/Script/Weibo/tests/har-default.cjs <本地HAR路径>
 # 可选：回放本地 HAR 中的详情广告、评论及资料头部领会员横幅
 node Loon/Script/Weibo/tests/detail-profile.cjs <本地HAR路径>
-# 可选：重现当前 HEAD 在合成详情广告与 fhy 会员横幅样本上的遗漏（修复提交前预期失败）
+# 可选：用当前 HEAD 运行同一组合成详情广告与会员横幅测试
 node Loon/Script/Weibo/tests/detail-profile.cjs --baseline
 # 可选：回放本地 HAR 中的真实发现页响应（HAR 必须包含发现接口）
 node Loon/Script/Weibo/tests/har-replay.cjs <本地HAR路径>
@@ -85,4 +94,6 @@ node Loon/Script/Weibo/tests/notice-profile.cjs <本地HAR路径>
 
 HAR 回放验证响应结构和正常内容保留；手机界面的实际隐藏效果需真机验证。旧 `cleanup.cjs` / `detail-profile.cjs` 的 HAR 分支显式关闭本次新增装饰与奖励处理，继续逐字检查原有目标；默认强净化另由 `har-default.cjs` 验证内容、身份、计数、分页及幂等不变量，具体新增字段由合成测试逐类断言。
 
-本次本地验证：7 套无网络测试共 129 项通过（含配置 33 项、奖励装饰 9 项）；本地 HAR 默认回放 17 份 JSON 响应、16 份有改写、0 份不变量失败；详情广告/会员横幅精确 HAR 回放移除 2 张广告和 2 个横幅，并保留 3 份评论响应。现有 HAR 不覆盖发现接口，也缺少旧浮窗/投票和动态全覆盖用例，故 `har-replay.cjs`、`cleanup.cjs <HAR>` 与 `notice-profile.cjs <HAR>` 的完整覆盖断言未满足，不能宣称这些真实场景已通过；各自合成回归均保留并通过。新增点赞奖励及红包样式只有合成样本证据，实际 App 缓存及服务端实验变化仍需真机确认，未伪造灰度版本强制刷新。HAR 只读留在本地，未复制正文或凭证到仓库。
+本次单运行入口收敛验证：原 7 套无网络测试 129 项全部保留并通过（其中历史入口样本已迁到唯一运行文件）；新增 `single-runtime.cjs` 12 项及 `har-options.cjs` 5 项，共 9 套 146 项通过。新增测试检查全部 10 条插件响应规则使用同一个带缓存标识的脚本 URL、国际版六个 action、皮肤与图标的 cn/com 路由、旧皮肤配置、五开关隔离、非 JSON 安全回退、单次结束、幂等以及无网络/无写配置。`har-options.cjs` 在临时目录生成纯虚构 HAR，实际执行全部 5 个可选 HAR 回放分支；不使用或保存个人抓包。
+
+本地个人 HAR 只读复验：默认回放 17 份 JSON 响应、16 份有改写、0 份不变量失败；详情广告/会员横幅精确回放移除 2 张广告和 2 个横幅，并保留 3 份评论响应。该 HAR 不覆盖发现接口，也缺少旧浮窗/投票和动态全覆盖用例，故 `har-replay.cjs`、`cleanup.cjs <HAR>` 与 `notice-profile.cjs <HAR>` 的真实样本完整覆盖仍不满足，不能宣称这些真实场景已通过；其可选代码路径已通过前述纯合成 HAR 验证。真机界面及服务端实验变化仍需设备验证。未输出或提交个人 HAR 正文、Cookie 或凭证；未复制外部上游代码。

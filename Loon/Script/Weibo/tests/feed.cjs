@@ -34,7 +34,7 @@ const routes = [...endpoints.map(endpoint => ({ host: 'api.weibo.cn', path: '/2/
 assert.equal(/^\[Rewrite\]$/m.test(plugin), false, '不能保留旧请求拒绝或 jq 改写区块');
 assert.equal(/^(?:DOMAIN|DOMAIN-SUFFIX),[^,]+,REJECT/m.test(plugin), false, '不得整域名拒绝正常业务');
 assert.equal(requests.length, 0, '业务请求必须正常返回，不提前拒绝');
-assert.equal(scripts.every(rule => ['weibo_feed.js', 'weibo_skin.js', 'weibo_vip.js', 'weibo_intl.js'].includes(rule.file)), true,
+assert.equal(scripts.every(rule => rule.file === 'weibo_feed.js'), true,
   '业务接口不能再调用旧 main、ads 或 launch 处理器');
 function routed(url) {
   const matches = scripts.filter(rule => rule.re.test(url));
@@ -56,7 +56,7 @@ for (const route of routes.filter(route => route.host !== 'api.weibo.cn')) {
   assert.equal(scripts.some(rule => rule.file === 'weibo_feed.js'
     && rule.re.test(`https://${route.host}${route.path}_normal?test=1`)), false);
 }
-for (const endpoint of ['client/interrupt', '!/client/light_skin',
+for (const endpoint of ['client/interrupt',
   'statuses/container_timeline_topic', 'statuses/container_timeline_topicpage']) {
   assert.equal(scripts.some(rule => rule.file === 'weibo_feed.js' && rule.re.test(`https://api.weibo.cn/2/${endpoint}?x=1`)), false);
 }
