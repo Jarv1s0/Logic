@@ -33,8 +33,10 @@ const routes = [...endpoints.map(endpoint => ({ host: 'api.weibo.cn', path: '/2/
   { host: 'wbapp.uve.weibo.com', path: '/wbapplua/wbpullad.lua' }];
 assert.equal(/^\[Rewrite\]$/m.test(plugin), false, '不能保留旧请求拒绝或 jq 改写区块');
 assert.equal(/^(?:DOMAIN|DOMAIN-SUFFIX),[^,]+,REJECT/m.test(plugin), false, '不得整域名拒绝正常业务');
-assert.equal(requests.length, 1, '只允许极简设置本地保存请求');
-assert.ok(requests[0].test('https://weibointl.api.weibo.cn/portal.php?a=simple_setting'));
+assert.equal(requests.length, 2, '只允许极简设置保存和智搜预载两个本地请求入口');
+for (const url of ['https://weibointl.api.weibo.cn/portal.php?a=simple_setting', 'https://ai.s.weibo.com/api/chat/pm/preload.json']) {
+  assert.equal(requests.filter(re => re.test(url)).length, 1);
+}
 assert.equal(scripts.every(rule => rule.file === 'weibo.js'), true,
   '业务接口不能再调用旧 main、ads 或 launch 处理器');
 function routed(url) {

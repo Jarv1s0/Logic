@@ -43,6 +43,13 @@
 - 评论列表（包括 `data` 数组、`comments`、`hot_comments` 和 `reply_comment`）清理已知装饰字段，不改评论内容、分页、用户名、认证、会员等级及关注资料；不按 AI 账号昵称删除正常评论。
 - 界面精简同时清理已知 AI 预载/提问入口及精确灰度键；不拦截普通私信，也不整块删除含点赞/评论按钮的底栏。
 
+## 消息页与 AI 智搜
+
+- 沿用「界面精简」`simpleMode`，不新增 Loon 参数。显式关闭保留下面的发现群、营销通知夹和智搜结构，其他广告、推荐、投票和任务红包功能仍各按原规则运行。没传有效 `simpleMode` 时，消息精简默认开启；智搜遵循旧 `mainConfig.hideFeedAiButton`（未配置则开启）。
+- `dp.im.weibo.cn/entrance` 只隐藏发现群跳转和标签；主版 `/2/push/active` 只移除已识别的发现群卡片跳转，不清空消息子导航。`/2/direct_messages/user_list` 按固定系统账号 ID，或精确通知夹名称加机构认证，隐藏钱包、活动、微博小秘书等营销会话入口。普通同名账号、群聊、分页和计数保留；不删除服务端消息，不处理私信收发、群聊或钱包业务。未识别的通知夹不猜测。
+- `/2/statuses/container_detail` 与 `/2/video/comment_half_screen` 将已知动态详情底栏切回默认底栏，并移除明确的智搜配置与按钮成员，不整块清掉共用底栏，不按昵称或正文删评论。`/2/searchall` 定向清理智搜菜单和摘要卡，保留普通帖子、用户、标签与分页；轻享版 `open_app` 只收起已下发的智搜标签配置。
+- `ai.s.weibo.com/api/chat/pm/preload.json` 仅在 AI 净化开启时按已观察的成功包装本地应答（HTTP 200，`status: 200`、`msg: "success"`、空 `data`），无需转发专用预载。关闭时原请求透传；其他 AI 聊天路径及普通私信不注册请求规则。既有 `ai_may_be_ask_show/generate` 仍在响应阶段处理，仅改写成功回包的对象负载。
+
 ## 来源与许可证
 
 2026-12-10 只读审阅了 [Hey-sayiwanna/Surge-Modules](https://github.com/Hey-sayiwanna/Surge-Modules) 的 [WeiboPure.plugin](https://github.com/Hey-sayiwanna/Surge-Modules/blob/main/WeiboPure.plugin) 和 [WeiboPure.v23.js](https://github.com/Hey-sayiwanna/Surge-Modules/blob/main/Weibo/WeiboPure.v23.js)。核验时主分支为 `fea4ee72cee25a78cb091d736290b4afe9c2a1e6`，GitHub 仓库 API 的 `license` 为 `null`，递归目录无 LICENSE/COPYING/NOTICE 授权文件，README 版权声明未授予明确开源许可。
@@ -52,10 +59,10 @@
 ## 维护边界
 
 - 仅处理已识别的广告结构，未知字段和结构默认透传
-- 业务、图标与开屏仅处理精确注册入口；普通业务不改写请求或 `networktype`，极简设置为唯一专用本地请求应答
+- 业务、图标与开屏仅处理精确注册入口；普通业务不改写请求或 `networktype`，只有轻享极简设置和独立智搜预载两个本地请求应答入口
 - 仅对 `weibo.cn`、`weibo.com`、`weibocdn.com` 配置直连；`weibo.cn/com` 的 QUIC 拒绝规则排在直连之前，以回退 HTTP/2 并保障 MitM；未加入 `connect.qq.com`、`sina.cn` 等广域直连
 - 仅维护官方主版，兼容轻享版；二者共用唯一运行文件，不注入设置入口、Env 框架或 `eval` 分派
-- 五项原生参数的名称、默认值和主版行为不变；轻享版保留六项既有广告净化并增加原生极简偏好，自动刷新仍作为明确用户偏好保留
+- 五项原生参数的名称和默认值不变；轻享版保留六项既有广告净化并增加原生极简偏好，自动刷新仍作为明确用户偏好保留
 - 轻享版沿用 `weibointl.api.weibo.cn/com` 的 `portal.php`，保留 `open_app`、`get_searching_info`、`search_topic`、`get_coopen_ads`、`trends`、`user_center` 六项 action：清理开屏/横幅、趋势和会员卡推广，移除搜索默认词、置顶热搜及 feed 热搜，同时保留正常词与导航结构；不另设或宣称支持其他独立版本
 - 会员促销横幅、推广卡和已识别装饰属于界面净化，继续清理；用户会员等级、认证、身份不伪造；仅本地图标皮肤展示开放，不声称取得服务端权益
 - 只读基础净化兼容开关和原生参数，不读取旧皮肤配置；只写独立轻享版极简键，不写其他插件设置，不发起额外网络请求
@@ -105,6 +112,7 @@ node Loon/Script/Weibo/tests/single-runtime.cjs
 node Loon/Script/Weibo/tests/har-options.cjs
 node Loon/Script/Weibo/tests/lite-settings.cjs
 node Loon/Script/Weibo/tests/boot-orders.cjs
+node Loon/Script/Weibo/tests/message-ai.cjs
 # 可选：默认强净化在本地HAR上的正文、身份、计数、分页及幂等不变量
 node Loon/Script/Weibo/tests/har-default.cjs <本地HAR路径>
 # 可选：回放本地 HAR 中的详情广告、评论及资料头部领会员横幅
@@ -121,6 +129,6 @@ node Loon/Script/Weibo/tests/notice-profile.cjs <本地HAR路径>
 
 HAR 回放验证响应结构和正常内容保留；手机界面的实际隐藏效果需真机验证。旧 `cleanup.cjs` / `detail-profile.cjs` 的 HAR 分支显式关闭本次新增装饰与奖励处理，继续逐字检查原有目标；默认强净化另由 `har-default.cjs` 验证内容、身份、计数、分页及幂等不变量，具体新增字段由合成测试逐类断言。
 
-本轮验证：`tests/run.cjs` 全部 **11 套、170 项**通过，含新增轻享设置/图标 13 项及开屏订单/包装 11 项；所有 JS/CJS 语法检查与 `git diff --check` 通过。Loon 本地请求响应使用数值 `status:200`（与本仓库既有 Loon 请求应答形式一致），仍需真机确认当前客户端页面反馈。
+本轮验证：`tests/run.cjs` 全部 **12 套、181 项**通过，包含消息与智搜新增的 11 项；所有 JS/CJS 语法检查与 `git diff --check` 通过。Loon 本地请求响应使用数值 `status:200`（与本仓库既有 Loon 请求应答形式一致），仍需真机确认当前客户端页面反馈。
 
-本轮新增功能使用纯虚构数据验证，不读取或提交个人 HAR、Cookie、token。广告/正文/身份/计数/分页不变量及合成 HAR 可选分支保留。真机原生极简页面、图标接口 action 名、服务端校验及实验变化仍需设备验证；本地展示开放不承诺服务端授权或会员权益。上游无明确许可证，仅依据接口行为独立实现，未复制代码表达。
+自动测试仅使用合成数据；另在本地只读核对了启动配置、详情和独立预载的已有样本结构，不提交或输出样本内容与凭据。发现群入口、营销通知夹、半屏评论和搜索智搜没有对应的真实样本，本轮仅用合成回包验证，并未验证 iOS/Loon 的实际显示效果。真机原生极简页面、图标接口 action 名、服务端校验及实验变化仍需设备验证；本地展示开放不承诺服务端授权或会员权益。上游无明确许可证，仅依据接口行为独立实现，未复制代码表达。
