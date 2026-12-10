@@ -11,8 +11,8 @@
 #!date=2026-12-10 17:08:00
 
 [Argument]
-simpleMode = switch,true,tag=界面精简,desc=隐藏发现群和营销通知夹、头像提示、首页红点、消息汇总数字、AI 智搜（含发现页顶部问智搜）及视频结束动作；不影响广告过滤、评论气泡和会员装饰
-homeAutoRefresh = switch,true,tag=首页自动刷新,desc=控制已识别的首页自动刷新实验；不修改其他刷新间隔
+simpleMode = switch,true,tag=界面精简,desc=隐藏多余入口、红点提示和 AI 智搜
+homeAutoRefresh = switch,true,tag=首页自动刷新,desc=开启或关闭首页自动刷新
 
 # 业务与开屏响应由本仓库独立净化，不注入设置入口；行为与验证边界见 Docs/weibo.md。
 [Rule]
