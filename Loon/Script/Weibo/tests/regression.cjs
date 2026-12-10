@@ -16,7 +16,7 @@ function currentFile(file, endpoint) {
   const url = endpoint.startsWith('https://') ? endpoint : `https://api.weibo.cn/2/${endpoint}?test=1`;
   const active = activeScripts.filter(rule => rule.re.test(url));
   assert.ok(active.length <= 1, '不能重叠加载多个处理器');
-  // 已配置接口必须进入唯一运行文件；未配置的旧样本也由该运行文件兼容。
+  // 已配置接口必须进入唯一运行文件；已移除的历史接口必须不拦截并原样透传。
   assert.ok(active.every(rule => rule.file === 'weibo_feed.js'));
   return 'weibo_feed.js';
 }
@@ -167,30 +167,20 @@ test('普通模块标题提及 AI 角色不会被模糊匹配删除', () => {
 });
 
 
-for (const endpoint of ['video/tiny_stream_video_list', 'video/tiny_stream_mid_detail', 'statuses/video_mixtimeline']) {
-  test(`${endpoint} 过滤广告及购物红包，保留正常视频和续播列表`, () => {
-    const output = run('weibo_feed.js', endpoint, { statuses: [
-      { id: 1, video_info: { title: '普通视频', shopping: {}, float_info: {}, tags: [], forward_redpacket_info: {} } },
-      { id: 2, page_info: { actionlog: { source: 'ad' } } },
-      { id: 3, ad_state: 1 }, { id: 4 }
-    ], tab_list: [1] });
-    assert.deepEqual(output, { statuses: [{ id: 1, video_info: { title: '普通视频' } }, { id: 4 }], tab_list: [1] });
+for (const endpoint of ['video/tiny_stream_video_list', 'video/tiny_stream_mid_detail', 'statuses/video_mixtimeline',
+  'guest/timeline', 'guest/statuses_unread_hot_timeline', 'statuses/unread_topic_timeline', 'statuses/container_detail_mix']) {
+  test(`${endpoint} 已删除死路由，不拦截且保留全部旧响应`, () => {
+    const url = `https://api.weibo.cn/2/${endpoint}?test=1`;
+    assert.equal(activeScripts.some(rule => rule.re.test(url)), false);
+    const input = { statuses: [{ id: 1, video_info: { shopping: {}, float_info: {}, tags: [], forward_redpacket_info: {} } },
+      { id: 2, ad_state: 1 }], cards: [{ mblog: { buttons: [{ type: 'follow' }] } }],
+      items: [{ data: { adType: '廣告', card_type: 236 } }], tip_msg: '保留', tab_list: [1] };
+    assert.deepEqual(run('weibo_feed.js', endpoint, input), input);
+    const body = '  ' + JSON.stringify(input) + '\n';
+    assert.equal(runRaw('weibo_feed.js', endpoint, body), body);
   });
 }
-for (const endpoint of ['guest/timeline', 'guest/statuses_unread_hot_timeline']) {
-  test(`${endpoint} 过滤未登录信息流广告`, () => {
-    const output = run('weibo_feed.js', endpoint, { statuses: [{ id: 1 }, { id: 2, ad_state: 1 }] });
-    assert.deepEqual(output.statuses, [{ id: 1 }]);
-  });
-}
-test('旧版未读超话保留正常帖子与卡片，过滤广告和未关注帖子', () => {
-  const normal = { mblog: { id: 1 } }, card = { card_type: 17 };
-  const output = run('weibo_feed.js', 'statuses/unread_topic_timeline', { cards: [normal, card,
-    { mblog: { ad_state: 1 } }, { mblog: { buttons: [{ type: 'follow' }] } }
-  ] });
-  assert.deepEqual(output.cards, [normal, card]);
-});
-for (const endpoint of ['statuses/container_detail', 'statuses/container_detail_comment', 'statuses/container_detail_mix']) {
+for (const endpoint of ['statuses/container_detail', 'statuses/container_detail_comment']) {
   test(`${endpoint} 过滤推荐及 AI 卡片，保留普通评论与未知结构`, () => {
     const normal = { type: 'comment', data: { text: '正常评论' } };
     const output = run('weibo_feed.js', endpoint, { items: [normal, {},
@@ -202,36 +192,36 @@ for (const endpoint of ['statuses/container_detail', 'statuses/container_detail_
   });
 }
 test('开屏预加载清理广告并保留其他配置', () => {
-  assert.deepEqual(run('weibo_feed.js', 'https://bootpreload.uve.weibo.com/v1/ad/preload?x=1',
+  assert.deepEqual(run('weibo_feed.js', 'https://bootpreload.uve.weibo.com/v2/ad/preload?x=1',
     { ads: [{ id: 1 }], config: 1 }), { ads: [], config: 1, last_ad_show_interval: 86400 });
 });
-const intlUrl = action => `https://weibointl.api.weibo.cn/portal.php?auth=test&a=${action}`;
-test('国际版搜索默认词返回有效结构', () => {
-  const output = run('weibo_feed.js', intlUrl('get_searching_info'), {});
+const liteUrl = action => `https://weibointl.api.weibo.cn/portal.php?auth=test&a=${action}`;
+test('轻享版搜索默认词返回有效结构', () => {
+  const output = run('weibo_feed.js', liteUrl('get_searching_info'), {});
   assert.deepEqual(output.data.cards, [{ tip: '搜索微博', word: '' }]);
 });
-test('国际版热搜保留正常词，过滤置顶与推广', () => {
-  const output = run('weibo_feed.js', intlUrl('search_topic'), {
+test('轻享版热搜保留正常词，过滤置顶与推广', () => {
+  const output = run('weibo_feed.js', liteUrl('search_topic'), {
     data: { search_topic: { cards: [{ type: 'normal', word: '正常' }, { type: 'searchtop' }] }, trending_topic: {} }
   });
   assert.deepEqual(output.data, { search_topic: { cards: [{ type: 'normal', word: '正常' }] } });
 });
-test('国际版 feed 热搜返回空列表和导航结构', () => {
-  const output = run('weibo_feed.js', intlUrl('search_topic') + '&feed', {});
+test('轻享版 feed 热搜返回空列表和导航结构', () => {
+  const output = run('weibo_feed.js', liteUrl('search_topic') + '&feed', {});
   assert.deepEqual(output.data, []);
   assert.equal(output.ext.search_hot.title, '微博热搜榜');
 });
-test('国际版清理帖子横幅、开屏、VIP 和趋势推广', () => {
-  assert.deepEqual(run('weibo_feed.js', intlUrl('open_app'), { data: { close_ad_setting: 1, detail_banner_ad: [1], text: '正常' } }).data,
+test('轻享版清理帖子横幅、开屏、VIP 和趋势推广', () => {
+  assert.deepEqual(run('weibo_feed.js', liteUrl('open_app'), { data: { close_ad_setting: 1, detail_banner_ad: [1], text: '正常' } }).data,
     { detail_banner_ad: [], text: '正常' });
-  assert.deepEqual(run('weibo_feed.js', intlUrl('get_coopen_ads'), { data: { ads: [1] } }).data, { display_ad: 1 });
-  assert.deepEqual(run('weibo_feed.js', intlUrl('user_center'), { data: { cards: [{ items: [{ type: 'personal_vip' }] }, { items: [] }] } }).data.cards, [{ items: [] }]);
-  assert.deepEqual(run('weibo_feed.js', intlUrl('trends'), { data: { banner: [1], order: ['ad'], search_topic: {} } }).data,
+  assert.deepEqual(run('weibo_feed.js', liteUrl('get_coopen_ads'), { data: { ads: [1] } }).data, { display_ad: 1 });
+  assert.deepEqual(run('weibo_feed.js', liteUrl('user_center'), { data: { cards: [{ items: [{ type: 'personal_vip' }] }, { items: [] }] } }).data.cards, [{ items: [] }]);
+  assert.deepEqual(run('weibo_feed.js', liteUrl('trends'), { data: { banner: [1], order: ['ad'], search_topic: {} } }).data,
     { order: ['search_topic'], search_topic: {} });
 });
-test('国际版未知和缺失字段响应保持可用', () => {
+test('轻享版未知和缺失字段响应保持可用', () => {
   for (const action of ['unknown', 'open_app', 'search_topic', 'user_center']) {
-    assert.deepEqual(run('weibo_feed.js', intlUrl(action), { info: '正常' }), { info: '正常' });
+    assert.deepEqual(run('weibo_feed.js', liteUrl(action), { info: '正常' }), { info: '正常' });
   }
 });
 // 从实际插件中提取规则，验证 URL 会进入预期脚本，避免只验证函数而漏接入口。
@@ -246,15 +236,13 @@ test('统一响应入口与独立功能匹配，且不会匹配相邻正常接�
     ['https://api.weibo.cn/2/groups/allgroups/v2?x=1', 'weibo_feed.js'],
     ['https://bootpreload.uve.weibo.com/v2/ad/preload?x=1', 'weibo_feed.js'],
     ['https://bootrealtime.uve.weibo.com/v3/ad/realtime?x=1', 'weibo_feed.js'],
-    ['https://api.weibo.cn/2/!/client/light_skin?x=1', 'weibo_feed.js'],
-    ['https://new.vip.weibo.cn/aj/appicon/list?x=1', 'weibo_feed.js'],
-    [intlUrl('search_topic'), 'weibo_feed.js']
+    [liteUrl('search_topic'), 'weibo_feed.js']
   ];
   for (const [url, script] of targets) {
     assert.ok(rules.some(rule => rule.re.test(url) && rule.script.includes(script)), url);
-    if (!url.includes('/light_skin') && !url.includes('/appicon/') && !url.includes('portal.php')) assert.equal(rules.some(rule => rule.re.test(url.replace('?x=1', '_normal?x=1'))), false);
+    if (!url.includes('portal.php')) assert.equal(rules.some(rule => rule.re.test(url.replace('?x=1', '_normal?x=1'))), false);
   }
-  assert.equal(rules.some(rule => rule.re.test(intlUrl('user_center_extra'))), false);
+  assert.equal(rules.some(rule => rule.re.test(liteUrl('user_center_extra'))), false);
   assert.equal(plugin.includes('DOMAIN-SUFFIX, sdkapp.uve.weibo.com, REJECT'), false);
   assert.equal(plugin.includes('DOMAIN, bootpreload.uve.weibo.com, REJECT'), false);
   const requests = [...plugin.matchAll(/request if \$\{url\} ~= \/(.+?)\/([a-z]*) then /g)]
@@ -367,7 +355,7 @@ test('自动刷新默认开启，显式关闭时保留字段类型', () => {
 for (const [file, endpoint] of [
   ['weibo_feed.js', 'video/flow_stream'], ['weibo_feed.js', 'flowpage'], ['weibo_feed.js', 'search/container_discover'],
   ['weibo_feed.js', 'https://bootpreload.uve.weibo.com/v2/ad/preload?test=1'],
-  ['weibo_feed.js', intlUrl('search_topic')]
+  ['weibo_feed.js', liteUrl('search_topic')]
 ]) {
   test(`${file} 非 JSON 和非对象响应原样返回且只结束一次`, () => {
     for (const body of ['<html>error</html>', '', 'null', '[]', 'true']) {

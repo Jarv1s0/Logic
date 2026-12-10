@@ -1,5 +1,5 @@
 /**
- * 微博单一响应运行入口：国内版、国际版、皮肤与图标，由本仓库维护。
+ * 微博单一响应运行入口：官方主版与轻享版，由本仓库维护。
  * 不注入设置入口、不加载远程代码、不写入持久配置；未知结构保持原样。
  */
 const BUSINESS_ROUTES = Object.freeze({
@@ -43,15 +43,7 @@ const BUSINESS_ROUTES = Object.freeze({
   '/2/client/abserver_list': 'refresh',
   '/2/checkin/show': 'checkin',
   '/2/video/remind_info': 'reminder',
-  '/2/video/home_channels': 'videoChannels',
-  // 旧响应样本兼容路由；插件不因此新增拦截范围。
-  '/2/video/tiny_stream_video_list': 'legacyVideo',
-  '/2/video/tiny_stream_mid_detail': 'legacyVideo',
-  '/2/statuses/video_mixtimeline': 'legacyVideo',
-  '/2/guest/timeline': 'legacyHome',
-  '/2/guest/statuses_unread_hot_timeline': 'legacyHome',
-  '/2/statuses/unread_topic_timeline': 'legacyTopic',
-  '/2/statuses/container_detail_mix': 'detail'
+  '/2/video/home_channels': 'videoChannels'
 });
 const BOOT_ROUTES = Object.freeze({
   'bootpreload.uve.weibo.com/v2/ad/preload': 'boot',
@@ -80,10 +72,8 @@ const PROMOTION_FLOAT_TYPES = new Set([
     homeAutoRefresh: true, hideHomeTabAvatar: true, hideHomeTabRedDot: true,
     hideMessageTabNumber: true, hideFeedAiButton: true, hidePlaybackCompletionActions: true
   };
-  let storedConfig = {};
   try {
     const stored = JSON.parse($persistentStore.read('mainConfig'));
-    if (isObject(stored)) storedConfig = stored;
     if (isObject(stored)) for (const key of Object.keys(config)) {
       if (typeof stored[key] === 'boolean' || (key === 'homeAutoRefresh' && stored[key] === null)) config[key] = stored[key];
     }
@@ -156,50 +146,19 @@ const PROMOTION_FLOAT_TYPES = new Set([
     if (!match) return null;
     const host = match[1].toLowerCase(), path = (match[2] || '/').toLowerCase();
     if (/^m?api\.weibo\.c(?:n|om)$/.test(host)) {
-      if (path === '/2/!/client/light_skin') return 'tabSkin';
       return BUSINESS_ROUTES[path] || null;
     }
     if (/^weibointl\.api\.weibo\.c(?:n|om)$/.test(host) && path === '/portal.php') {
       const action = /[?&]a=([^&#]+)/.exec(url)?.[1];
-      if (['open_app', 'get_searching_info', 'search_topic', 'get_coopen_ads', 'trends', 'user_center'].includes(action)) return 'intl';
+      if (['open_app', 'get_searching_info', 'search_topic', 'get_coopen_ads', 'trends', 'user_center'].includes(action)) return 'lite';
     }
-    if (/^new\.vip\.weibo\.c(?:n|om)$/.test(host)) {
-      if (path === '/littleskin/preview') return 'skinPreview';
-      if (path === '/aj/appicon/list') return 'appIcons';
-    }
-    if (host === 'bootpreload.uve.weibo.com' && path === '/v1/ad/preload') return 'boot';
     if (host === 'm.weibo.cn' && path === '/c/mecard/cardv3') return 'meCards';
     if (host === 'm.weibo.cn' && path === '/c/checkin/ug/v2/signin/signin') return 'taskCenter';
     return BOOT_ROUTES[host + path] || null;
   }
   function processResponse(data) {
     switch (route) {
-      case 'intl': return cleanInternational(data);
-      case 'tabSkin':
-        if (isObject(data.data)) {
-          data.data.canUse = 1;
-          // 保留旧 mainConfig 的独立皮肤设置，不受国内版五开关影响。
-          const version = storedConfig.tabIconVersion;
-          if (version && version >= 100 && storedConfig.tabIconPath && Array.isArray(data.data.list)) {
-            for (const skin of data.data.list) if (isObject(skin)) {
-              skin.version = version;
-              skin.downloadlink = storedConfig.tabIconPath;
-            }
-          }
-        }
-        break;
-      case 'skinPreview':
-        if (isObject(data.data?.skin_info)) data.data.skin_info.status = 1;
-        break;
-      case 'appIcons':
-        if (Array.isArray(data.data?.list)) for (const icon of data.data.list) if (isObject(icon)) {
-          icon.cardType = '2';
-          icon.tag = '';
-        }
-        break;
-      case 'legacyVideo': case 'legacyHome': case 'legacyTopic':
-        cleanContent(data);
-        break;
+      case 'lite': return cleanLite(data);
       case 'home': case 'discovery': case 'search': case 'profile': case 'detail': case 'video':
         cleanContent(data);
         if (route === 'detail') cleanDetail(data);
@@ -315,8 +274,8 @@ const PROMOTION_FLOAT_TYPES = new Set([
       case 'videoChannels': break;
     }
   }
-  // 从仓库原国际版入口提取的六个 action 行为；不加载外部代码。
-  function cleanInternational(response) {
+  // 轻享版沿用 weibointl.api 域名的六个 action 净化行为；不加载外部代码。
+  function cleanLite(response) {
     const action = /[?&]a=([^&#]+)/.exec($request.url)?.[1];
     if (action === 'get_searching_info') return {
       data: { expiration_time: '86400', cards: [{ tip: '搜索微博', word: '' }] }, info: '', retcode: 0
@@ -411,13 +370,12 @@ const PROMOTION_FLOAT_TYPES = new Set([
       || ['广告', '廣告'].includes(post.content_auth_info?.content_auth_title)
       || post.promotion?.type === 'ad' || post.page_info?.actionlog?.source === 'ad'
       || [true, 1, '1'].includes(post.ads_material_info?.is_ads)
-      || (['discovery', 'search', 'video', 'legacyVideo', 'legacyHome', 'legacyTopic'].includes(route) && Number(post.ad_state) === 1);
+      || (['discovery', 'search', 'video'].includes(route) && Number(post.ad_state) === 1);
   }
   function removeItem(item) {
     if (!isObject(item)) return false;
     if (route === 'detail' && isDetailRecommendation(item)) return true;
     const post = item.data ?? item.status ?? item.mblog ?? item;
-    if (route === 'legacyTopic' && Array.isArray(post?.buttons) && post.buttons.some(button => button?.type === 'follow')) return true;
     if (isAd(post)) return true;
     if (config.hideRecommendations && route === 'home' && item.category === 'group'
       && ['super_topic_recommend_card', 'recommend_video_card'].includes(item.trend_name)) return true;
@@ -519,7 +477,6 @@ const PROMOTION_FLOAT_TYPES = new Set([
   function cleanContent(node) {
     if (!isObject(node)) return;
     cleanInterface(node);
-    if (route === 'legacyVideo') removeKeys(node.video_info, ['shopping', 'float_info', 'tags', 'forward_redpacket_info']);
     if (route === 'detail') delete node.tip_msg;
     if ((isDiscovery || route === 'search') && isObject(node.loadedInfo)) {
       delete node.loadedInfo.searchBarContent;
