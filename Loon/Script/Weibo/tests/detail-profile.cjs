@@ -20,11 +20,11 @@ function test(name, fn) {
     console.error('失败：' + name + ' ' + location);
   }
 }
-function replay(endpoint, input) {
+function replay(endpoint, input, argument) {
   let body, calls = 0;
   vm.runInNewContext(source, {
     $request: { url: 'https://api.weibo.cn' + endpoint },
-    $response: { body: JSON.stringify(input) },
+    $response: { body: JSON.stringify(input) }, $argument: argument,
     $persistentStore: { read: () => null, write: () => { throw Error('禁止写入配置'); } },
     $done: result => { body = result.body; calls++; }
   }, { timeout: 5000 });
@@ -92,7 +92,9 @@ if (harPath) test('真实 HAR：详情原生广告和领会员横幅消失，正
     if (!content?.text) continue;
     const input = JSON.parse(content.encoding === 'base64'
       ? Buffer.from(content.text, 'base64').toString('utf8') : content.text);
-    const output = replay(endpoint, input);
+    // 旧HAR精确对比完整作者对象：关闭本次新增装饰清理；默认精简另有 rewards.cjs 覆盖。
+    const argument = { simpleMode: false, hideRewards: false };
+    const output = replay(endpoint, input, argument);
     if (endpoint === '/2/profile/me') {
       const before = input.items.find(item => item.itemId === 'profileme_mine');
       assert.ok(before);
@@ -125,7 +127,7 @@ if (harPath) test('真实 HAR：详情原生广告和领会员横幅消失，正
         assert.deepEqual(output.detailInfo?.status?.[key], input.detailInfo?.status?.[key]);
       }
     }
-    assert.deepEqual(replay(endpoint, output), output);
+    assert.deepEqual(replay(endpoint, output, argument), output);
   }
   assert.ok(ads > 0 && banners > 0 && comments > 0);
   console.log(`真实样本：移除 ${ads} 张详情广告、${banners} 个会员横幅，保留 ${comments} 份评论响应`);
