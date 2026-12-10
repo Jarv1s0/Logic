@@ -3,6 +3,13 @@
  * 不注入设置入口、不加载远程代码、不写入持久配置；未知结构保持原样。
  */
 const BUSINESS_ROUTES = Object.freeze({
+  '/2/checkin/popup': 'taskDisplay',
+  '/2/checkin/info': 'taskDisplay',
+  '/2/checkin/list': 'taskDisplay',
+  '/2/checkin/stream': 'taskDisplay',
+  '/2/like/set_like': 'like',
+  '/2/direct_messages/ai_may_be_ask_show': 'aiPrompt',
+  '/2/direct_messages/ai_may_be_ask_generate': 'aiPrompt',
   '/2/statuses/container_timeline_hot': 'home',
   '/2/statuses/container_positive': 'home',
   '/2/guest/container_timeline_hot': 'home',
@@ -71,6 +78,17 @@ const PROMOTION_FLOAT_TYPES = new Set([
       if (typeof stored[key] === 'boolean' || (key === 'homeAutoRefresh' && stored[key] === null)) config[key] = stored[key];
     }
   } catch (_) {}
+  // 旧配置只作兼容回退；插件参数逐项覆盖，不写入共享 mainConfig。
+  const args = parseArguments(typeof $argument === 'undefined' ? null : $argument);
+  const simpleMode = booleanArgument(args.simpleMode);
+  config.simpleMode = simpleMode ?? true;
+  if (simpleMode !== undefined) for (const key of ['hideHomeTabAvatar', 'hideHomeTabRedDot',
+    'hideMessageTabNumber', 'hideFeedAiButton', 'hidePlaybackCompletionActions']) config[key] = simpleMode;
+  config.hideRewards = booleanArgument(args.hideRewards) ?? true;
+  config.hideRecommendations = booleanArgument(args.hideRecommendations) ?? true;
+  config.hideVoteEntry = booleanArgument(args.hideVoteEntry) ?? true;
+  const autoRefresh = booleanArgument(args.homeAutoRefresh);
+  if (autoRefresh !== undefined) config.homeAutoRefresh = autoRefresh;
   const route = resolveRoute($request.url);
   const isDiscovery = route === 'discovery';
   try {
@@ -91,12 +109,45 @@ const PROMOTION_FLOAT_TYPES = new Set([
   function isObject(value) {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
+  function booleanArgument(value) {
+    if (typeof value === 'boolean') return value;
+    if (value === 1 || value === 0) return value === 1;
+    if (typeof value !== 'string') return undefined;
+    const normalized = value.trim().toLowerCase();
+    if (normalized === 'true' || normalized === '1') return true;
+    if (normalized === 'false' || normalized === '0') return false;
+    return undefined;
+  }
+  function parseArguments(raw) {
+    if (isObject(raw)) return raw;
+    if (typeof raw !== 'string') return {};
+    const text = raw.trim();
+    if (text.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(text);
+        return isObject(parsed) ? parsed : {};
+      } catch (_) { return {}; }
+    }
+    const parsed = Object.create(null);
+    for (const pair of text.split('&')) {
+      const equals = pair.indexOf('=');
+      if (equals < 1) continue;
+      try {
+        const key = decodeURIComponent(pair.slice(0, equals));
+        if (['simpleMode', 'hideRecommendations', 'hideVoteEntry', 'homeAutoRefresh', 'hideRewards'].includes(key)) {
+          parsed[key] = decodeURIComponent(pair.slice(equals + 1).replace(/\+/g, ' '));
+        }
+      } catch (_) { /* 单个损坏参数不影响其余参数。 */ }
+    }
+    return parsed;
+  }
   function resolveRoute(url) {
     const match = /^https?:\/\/([^/?#]+)(\/[^?#]*)?(?:[?#]|$)/i.exec(url);
     if (!match) return null;
     const host = match[1].toLowerCase(), path = (match[2] || '/').toLowerCase();
     if (/^m?api\.weibo\.c(?:n|om)$/.test(host)) return BUSINESS_ROUTES[path] || null;
     if (host === 'm.weibo.cn' && path === '/c/mecard/cardv3') return 'meCards';
+    if (host === 'm.weibo.cn' && path === '/c/checkin/ug/v2/signin/signin') return 'taskCenter';
     return BOOT_ROUTES[host + path] || null;
   }
   function processResponse(data) {
@@ -105,10 +156,34 @@ const PROMOTION_FLOAT_TYPES = new Set([
         cleanContent(data);
         if (route === 'detail') cleanDetail(data);
         break;
+      case 'like':
+        if (config.hideRewards) cleanRewardPayload(data);
+        if (isObject(data.status)) cleanInterface(data.status);
+        break;
+      case 'taskDisplay':
+        if (config.hideRewards) {
+          disableFlag(data, 'show');
+          clearCount(data, 'show_time');
+          removeKeys(data, ['popup', 'popup_new', 'popup_202512']);
+        }
+        break;
+      case 'taskCenter':
+        if (config.hideRewards && isObject(data.data)) removeKeys(data.data, [
+          'activityLayer', 'business_layer', 'newback_popup', 'newback_layer',
+          'newback_redpacket_layer', 'channel_redpacket_layer', 'windfall_layer', 'guest_withdraw_layer'
+        ]);
+        break;
+      case 'aiPrompt':
+        if (config.simpleMode && (data.code === 0 || data.code === 100000) && isObject(data.data)) data.data = {};
+        break;
       case 'notice':
         if (Array.isArray(data.messages)) data.messages = data.messages.filter(message =>
           Number(message?.type) !== 47 || (!['广告', '廣告', '荐读', '粉丝头条'].includes(message.msg_card?.ad_tag?.text)
             && message.msg_card?.actionlog?.source !== 'ad'));
+        if (config.hideRewards && Array.isArray(data.messages)) data.messages = data.messages.filter(message => {
+          const user = message?.msg_card?.title?.main_user;
+          return String(user?.idstr ?? user?.id ?? '') !== '6336710565';
+        });
         break;
       case 'meCards': cleanMeCards(data); break;
       case 'avatar':
@@ -127,8 +202,11 @@ const PROMOTION_FLOAT_TYPES = new Set([
         }
         break;
       case 'refresh': {
-        for (const key of ['p_feed_ai_vote_ios_enable', 'p_feed_ruibin_enable_ai_vote',
-          'p_vote_topic_guide_enable', 'p_ad_redPacket_enable']) {
+        const flags = ['p_ad_redPacket_enable'];
+        cleanPromotionExperiments(data.value);
+        if (config.hideVoteEntry) flags.push('p_feed_ai_vote_ios_enable',
+          'p_feed_ruibin_enable_ai_vote', 'p_vote_topic_guide_enable');
+        for (const key of flags) {
           if (data.value?.[key] === true) data.value[key] = false;
           else if (data.value?.[key] === 'true') data.value[key] = 'false';
         }
@@ -139,6 +217,7 @@ const PROMOTION_FLOAT_TYPES = new Set([
         break;
       }
       case 'homeSuperTopic': {
+        cleanPromotionExperiments(data.ab_data);
         const key = 'p_sg_left_discovery_positive_a_enable';
         if (isObject(data.ab_data)) {
           if (data.ab_data[key] === 'true') data.ab_data[key] = 'false';
@@ -148,6 +227,11 @@ const PROMOTION_FLOAT_TYPES = new Set([
       }
       case 'activeAdConfig': case 'adConfig': {
         if (route === 'activeAdConfig') hideHomeTaskButton(data.feed_redpacket);
+        if (config.hideRewards) {
+          removeKeys(data, ['checkin_popup', 'video_redpacket', 'task_popup', 'ug_red_paper']);
+          disableFlag(data.video_config?.red_packet, 'enable');
+        }
+        if (config.simpleMode && isObject(data.ai_preload_config)) data.ai_preload_config = {};
         if (Array.isArray(data.floating_windows)) data.floating_windows = data.floating_windows.filter(window =>
           window?.type !== 'native' || !PROMOTION_FLOAT_TYPES.has(window.subtype));
         if (Array.isArray(data.floating_windows_force_show)) data.floating_windows_force_show =
@@ -182,6 +266,34 @@ const PROMOTION_FLOAT_TYPES = new Set([
       // 频道和排序不表示广告；没有明确广告标志时透传。
       case 'videoChannels': break;
     }
+  }
+  function cleanPromotionExperiments(value) {
+    if (!isObject(value)) return;
+    const flags = [];
+    if (config.hideRewards) {
+      flags.push('p_feed_vip_like_anim_enable', 'p_feed_push_taskrewards_like_enable',
+        'p_feed_attitude_bar_show_reward_enable', 'p_feed_content_show_reward_guide_enable');
+      if (typeof value.p_push_layer_reward_enable === 'string') value.p_push_layer_reward_enable = '';
+      else disableFlag(value, 'p_push_layer_reward_enable');
+    }
+    if (config.hideFeedAiButton) flags.push('p_mm_half_ai_search_ios',
+      'p_searchall_half_zhisou', 'p_enable_detail_dyna_btn_bar');
+    for (const key of flags) {
+      if (value[key] === true) value[key] = false;
+      else if (value[key] === 'true' || value[key] === 'True') value[key] = 'false';
+    }
+  }
+  function removeKeys(object, keys) {
+    if (isObject(object)) for (const key of keys) delete object[key];
+  }
+  function cleanRewardPayload(object) {
+    // 仅用于点赞回包顶层，不改点赞状态、计数、错误码或普通提示。
+    const hasReward = ['task', 'task_info', 'external_task', 'ug_info', 'ug_task',
+      'ug_red_paper', 'redpacket', 'red_packet', 'hongbao', 'reward_info', 'incentive_info']
+      .some(key => isObject(object[key]) || Array.isArray(object[key]));
+    if (hasReward) removeKeys(object, ['float_info', 'popup', 'dialog', 'alert']);
+    removeKeys(object, ['task', 'task_info', 'external_task', 'ug_info', 'ug_task',
+      'ug_red_paper', 'redpacket', 'red_packet', 'hongbao', 'reward_info', 'incentive_info']);
   }
   function clearCount(object, key) {
     if (Number.isSafeInteger(object[key]) && object[key] >= 0) object[key] = 0;
@@ -224,7 +336,7 @@ const PROMOTION_FLOAT_TYPES = new Set([
     if (route === 'detail' && isDetailRecommendation(item)) return true;
     const post = item.data ?? item.status ?? item.mblog ?? item;
     if (isAd(post)) return true;
-    if (route === 'home' && item.category === 'group'
+    if (config.hideRecommendations && route === 'home' && item.category === 'group'
       && ['super_topic_recommend_card', 'recommend_video_card'].includes(item.trend_name)) return true;
     if (route === 'profile' && isProfilePromotion(item)) return true;
     // 必须移除卡片本身，仅删除 data.tip_msg 会留下背景、关闭按钮和占位高度。
@@ -232,8 +344,10 @@ const PROMOTION_FLOAT_TYPES = new Set([
     // 详情正文与评论之间的原生广告卡（抓包为 card_type=222），不能按卡片类型整类删除。
     if (route === 'detail' && item.category === 'card'
       && [true, 1, '1'].includes(item.data?.is_ad_card)) return true;
-    if (route === 'detail' && (['广告', '廣告', '相关内容', '相关评论', '推荐', '热推', '推薦', '荐读'].includes(item.data?.adType ?? item.adType)
-      || item.type === 'trend' || [true, 1, '1'].includes(item.commentAdType)
+    const detailType = item.data?.adType ?? item.adType;
+    if (route === 'detail' && (['广告', '廣告', '热推'].includes(detailType)
+      || (config.hideRecommendations && (['相关内容', '相关评论', '推荐', '推薦', '荐读'].includes(detailType)
+        || item.type === 'trend')) || [true, 1, '1'].includes(item.commentAdType)
       || [6, 236].includes(Number(item.data?.card_type)))) return true;
     if (isDiscovery || route === 'search') {
       if ([118, 247].includes(Number(post?.card_type))) return true;
@@ -249,7 +363,7 @@ const PROMOTION_FLOAT_TYPES = new Set([
     const dataTitle = item.data?.title;
     const labels = [titleText, item.title, typeof dataTitle === 'string' ? dataTitle : dataTitle?.content,
       item.data?.desc, item.type];
-    return labels.some(label => typeof label === 'string' && /推荐|荐读|recommend/i.test(label))
+    return (config.hideRecommendations && labels.some(label => typeof label === 'string' && /推荐|荐读|recommend/i.test(label)))
       || Number(item.data?.card_ad_style) === 1
       || (Array.isArray(item.items) && item.items.some(isDetailRecommendation));
   }
@@ -257,8 +371,8 @@ const PROMOTION_FLOAT_TYPES = new Set([
     // 不按“设置”文字匹配，保留微博本身及普通模块的设置按钮。
     if (item.itemId === 'weibo_local_settings_v3') return true;
     if (item.category === 'feed') return false;
-    if (item.category === 'cell' && item.type === 'title' && item.itemId === 'mine_attent_title') return true;
-    if (item.category === 'mine' && item.type === 'mineAttent' && /^100505_-_meattent_-_\d+$/.test(item.itemId)) return true;
+    if (config.hideRecommendations && item.category === 'cell' && item.type === 'title' && item.itemId === 'mine_attent_title') return true;
+    if (config.hideRecommendations && item.category === 'mine' && item.type === 'mineAttent' && /^100505_-_meattent_-_\d+$/.test(item.itemId)) return true;
     if (['profile_vip_entry', '100505_-_productcenter', '100505_-_promote', '100505_-_newusertask',
       '100505_-_vipkaitong', '100505_-_hongbao2022', '100505_-_adphoto'].includes(item.itemId)) return true;
     if (item.category === 'card' && Number(item.data?.card_type) === 236) return true;
@@ -295,8 +409,13 @@ const PROMOTION_FLOAT_TYPES = new Set([
   }
   function cleanDetail(data) {
     if (isObject(data.detailInfo?.extend)) {
+      if (config.simpleMode) removeKeys(data.detailInfo.extend, ['ai_search_config', 'ask_zhisou']);
+      if (config.hideRewards) {
+        removeKeys(data.detailInfo.extend, ['reward_info', 'reward_scheme', 'reward_exhibition_type']);
+        disableFlag(data.detailInfo.extend.alchemy_params, 'ug_red_envelope');
+      }
       delete data.detailInfo.extend.follow_data;
-      delete data.detailInfo.extend.ai_vote_info;
+      if (config.hideVoteEntry) delete data.detailInfo.extend.ai_vote_info;
     }
     const header = data.pageHeader?.data;
     if (!Array.isArray(header?.items)) return;
@@ -322,7 +441,7 @@ const PROMOTION_FLOAT_TYPES = new Set([
       delete node.loadedInfo.searchBarContent;
       delete node.loadedInfo.headerBack;
     }
-    for (const key of ['items', 'statuses', 'cards', 'card_group', 'datas', 'reposts', 'hot_reposts']) {
+    for (const key of ['items', 'statuses', 'cards', 'card_group', 'datas', 'reposts', 'hot_reposts', 'comments', 'hot_comments']) {
       if (!Array.isArray(node[key])) continue;
       const kept = [];
       for (const item of node[key]) {
@@ -345,11 +464,16 @@ const PROMOTION_FLOAT_TYPES = new Set([
       }
       node[key] = kept;
     }
+    // build_comments 的评论列表使用 data 数组；只在详情路由按同一规则处理。
+    if (route === 'detail' && Array.isArray(node.data)) {
+      node.data = node.data.filter(item => !removeItem(item));
+      for (const item of node.data) cleanContent(item);
+    }
     // 只遍历响应容器，不进入 retweeted_status、正文和用户对象。
     for (const key of ['lists', 'channels']) {
       if (Array.isArray(node[key])) for (const child of node[key]) cleanContent(child);
     }
-    for (const key of ['data', 'status', 'mblog', 'detailInfo', 'payload', 'header', 'pageHeader', 'channelInfo']) cleanContent(node[key]);
+    for (const key of ['data', 'status', 'mblog', 'detailInfo', 'payload', 'header', 'pageHeader', 'channelInfo', 'reply_comment']) cleanContent(node[key]);
     if (isDiscovery || route === 'search') cleanSearchCard(node);
   }
   function cleanInterface(post) {
@@ -357,8 +481,24 @@ const PROMOTION_FLOAT_TYPES = new Set([
     if (route === 'profile' && post.category === 'mine' && post.type === 'header'
       && post.itemId === 'profileme_mine_head'
       && /^vipcenter_(?:fhy_)?out_\d+_adsystem$/.test(post.vipView?.itemId)) delete post.vipView;
-    // 投票可以附着在正常微博及被转发原文上，只删除入口，不过滤整条微博。
     for (const status of [post, post.retweeted_status]) {
+      if (!isObject(status)) continue;
+      if (config.hideRewards) {
+        removeKeys(status, ['like_video_animation', 'action_button_icon_dic', 'reward_info',
+          'reward_scheme', 'reward_exhibition_type']);
+        disableFlag(status.alchemy_params, 'ug_red_envelope');
+        removeKeys(status.video_info, ['forward_redpacket_info', 'video_reward']);
+      }
+      if (config.simpleMode) {
+        removeKeys(status, ['pic_bg_new', 'pic_bg_type', 'pic_bg_scheme', 'pic_bg_biz',
+          'comment_bubble', 'comment_bullet_screens_message', 'vip_button', 'comment_badge']);
+        removeKeys(status.user, ['avatargj_id', 'avatar_extend_info', 'cardid', 'icons', 'mb_like_privilege']);
+        // 仅清装饰，不伪造会员等级或抹掉认证和身份计数。
+        removeKeys(status, ['ask_zhisou', 'ai_search_config']);
+      }
+    }
+    // 投票可以附着在正常微博及被转发原文上，只删除入口，不过滤整条微博。
+    if (config.hideVoteEntry) for (const status of [post, post.retweeted_status]) {
       if (isObject(status?.extend_info)) delete status.extend_info.ai_vote_info;
       disableFlag(status?.page_info?.media_info, 'vote_is_show');
     }

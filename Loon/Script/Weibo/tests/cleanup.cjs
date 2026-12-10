@@ -14,11 +14,11 @@ function test(name, fn) {
   try { fn(); console.log('通过：' + name); }
   catch (error) { failures++; console.error('失败：' + name + '；' + error.message.split('\n')[0]); }
 }
-function replay(endpoint, data, stored = null) {
+function replay(endpoint, data, stored = null, argument) {
   let output, calls = 0;
   vm.runInNewContext(source, {
     $request: { url: 'https://api.weibo.cn/2/' + endpoint },
-    $response: { body: JSON.stringify(data) },
+    $response: { body: JSON.stringify(data) }, $argument: argument,
     $persistentStore: { read: () => stored, write: () => { throw Error('不得写入配置'); } },
     $done: result => { calls++; output = JSON.parse(result.body); }, console: { log() {} }
   }, { timeout: 5000 });
@@ -104,7 +104,9 @@ if (harPath) {
       if (!['statuses/container_detail', 'statuses/container_detail_comment', 'statuses/container_timeline',
         'push/active', 'client/abserver_list'].includes(endpoint)) continue;
       const input = decode(entry.response._loonOriginal?.content || entry.response.content);
-      const output = replay(endpoint, input);
+      // 原HAR逐字断言作者和评论；新增默认装饰清理由 rewards.cjs 单独覆盖。
+      const argument = { simpleMode: false, hideRewards: false };
+      const output = replay(endpoint, input, null, argument);
       for (const key of ['pageData', 'moreInfo', 'refreshInfo']) assert.deepEqual(output[key], input[key]);
       if (endpoint === 'statuses/container_detail_comment') {
         tipCount += input.items.filter(item => item.type === 'comment_header_tip').length;
@@ -145,7 +147,7 @@ if (harPath) {
           assert.deepEqual(kept.data.retweeted_status, expected);
         }
       }
-      assert.deepEqual(replay(endpoint, output), output);
+      assert.deepEqual(replay(endpoint, output, null, argument), output);
     }
     assert.ok(tipCount > 0 && floatCount > 0 && voteCount > 0 && flagCount > 0, 'HAR 必须实际覆盖全部目标结构');
     console.log(`真实样本：${tipCount} 张评论提示卡、${floatCount} 个推广浮窗、${voteCount} 个投票入口、${flagCount} 个显示开关`);

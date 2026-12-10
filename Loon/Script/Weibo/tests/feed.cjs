@@ -13,6 +13,8 @@ const requests = [...plugin.matchAll(/request if \$\{url\} ~= \/(.+?)\/([a-z]*) 
   .map(m => new RegExp(m[1], m[2]));
 const urlRules = [...plugin.matchAll(/^URL-REGEX,\s*(.+?),\s*REJECT.*$/gm)].map(m => new RegExp(m[1]));
 const endpoints = [
+  'checkin/popup', 'checkin/info', 'checkin/list', 'checkin/stream',
+  'like/set_like', 'direct_messages/ai_may_be_ask_show', 'direct_messages/ai_may_be_ask_generate',
   'statuses/container_timeline_hot', 'statuses/container_positive', 'guest/container_timeline_hot',
   'statuses/container_timeline_unread', 'statuses/container_timeline', 'live/media_homelist',
   'remind/hometab_dot', 'remind/unread_count', 'messageflow/notice', 'statuses/container_detail',
@@ -25,10 +27,12 @@ const endpoints = [
 ];
 const routes = [...endpoints.map(endpoint => ({ host: 'api.weibo.cn', path: '/2/' + endpoint })),
   { host: 'm.weibo.cn', path: '/c/mecard/cardv3' },
+  { host: 'm.weibo.cn', path: '/c/checkin/ug/v2/signin/signin' },
   { host: 'bootpreload.uve.weibo.com', path: '/v2/ad/preload' },
   { host: 'bootrealtime.uve.weibo.com', path: '/v3/ad/realtime' },
   { host: 'wbapp.uve.weibo.com', path: '/wbapplua/wbpullad.lua' }];
-assert.equal(/^\[(?:Rule|Rewrite)\]$/m.test(plugin), false, '不能保留旧域名拒绝、请求拒绝或 jq 改写区块');
+assert.equal(/^\[Rewrite\]$/m.test(plugin), false, '不能保留旧请求拒绝或 jq 改写区块');
+assert.equal(/^(?:DOMAIN|DOMAIN-SUFFIX),[^,]+,REJECT/m.test(plugin), false, '不得整域名拒绝正常业务');
 assert.equal(requests.length, 0, '业务请求必须正常返回，不提前拒绝');
 assert.equal(scripts.every(rule => ['weibo_feed.js', 'weibo_skin.js', 'weibo_vip.js', 'weibo_intl.js'].includes(rule.file)), true,
   '业务接口不能再调用旧 main、ads 或 launch 处理器');

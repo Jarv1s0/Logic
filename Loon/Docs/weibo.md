@@ -19,18 +19,43 @@
 
 ## 配置
 
-读取已有 `mainConfig` 中的以下开关，默认均为 `true`：
+在 Loon 插件设置中只保留以下五项，默认全部开启；未设置旧配置时，原有净化行为保持不变，并增加任务红包和装饰清理：
 
-`homeAutoRefresh`、`hideHomeTabAvatar`、`hideHomeTabRedDot`、`hideMessageTabNumber`、`hideFeedAiButton`、`hidePlaybackCompletionActions`
+| 参数 | 界面名称 | 范围 |
+| --- | --- | --- |
+| `simpleMode` | 界面精简 | 隐藏首页头像提示、红点、消息汇总数字、帖子 AI 入口、视频结束动作；清理帖子背景、评论气泡与会员推广按钮及头像装饰，保留认证与会员身份 |
+| `hideRecommendations` | 隐藏推荐卡 | 清理已识别的首页超话/视频推荐卡、详情推荐卡和“我”页推荐卡；不隐藏首页“推荐”频道 |
+| `hideVoteEntry` | 隐藏投票入口 | 隐藏 AI 话题投票和视频投票入口及相关显示实验；不删除正常投票微博、不影响发帖投票 |
+| `hideRewards` | 屏蔽任务红包 | 隐藏点赞任务奖励负载、关联弹窗、红包按钮自定义图标与动画、任务中心弹层及指定任务账号通知；保留点赞、签到、任务、余额与提现结果 |
+| `homeAutoRefresh` | 首页自动刷新 | 仅设置 `p_feed_home_auto_refresh_ea1`，保留字段类型；不改其他刷新间隔 |
 
-自动刷新允许 `null` 表示保持响应原值；其他键不参与处理。
+参数优先级：**默认值 → 兼容旧 `mainConfig` → 有效原生参数逐项覆盖**。`simpleMode` 统一控制旧的 `hideHomeTabAvatar`、`hideHomeTabRedDot`、`hideMessageTabNumber`、`hideFeedAiButton`、`hidePlaybackCompletionActions`；未传此参数时，旧的五个独立布尔值继续生效。旧 `homeAutoRefresh: null` 仍表示保持原值，但有效原生参数可以覆盖它。
+
+支持 Loon 对象参数、JSON 对象字符串及 `key=value&key=value` 字符串；布尔值、`1/0` 和对应字符串均可，字符串忽略大小写和首尾空格。缺失、空值、未展开占位符、损坏参数或未知键不会误判为开启/关闭；无效项回退到原配置，重复键以末项为准。只读旧设置，不写入或迁移 `mainConfig`，不注入 App 设置页。
+
+## 新增任务红包与界面清理
+
+- 点赞接口 `/2/like/set_like` 只清理已识别的任务、红包与激励附属字段；只有存在任务奖励结构时才清理关联 `popup/dialog/alert/float_info`，保留普通提示、点赞状态、互动计数、错误码和正文。
+- 通过 `client/abserver_list.value` 与 `client/get_grayfeature.ab_data` 的精确灰度键关闭 `p_feed_vip_like_anim_enable`、`p_feed_push_taskrewards_like_enable`、`p_feed_attitude_bar_show_reward_enable`、`p_feed_content_show_reward_guide_enable`；`p_push_layer_reward_enable` 的字符串实验分组置空，布尔/数字开关按原类型关闭。不修改灰度版本号，不使用全局红包关键字正则。
+- 本条和转发的 `like_video_animation`、`action_button_icon_dic` 以及奖励展示字段移除，恢复客户端默认点赞样式；`alchemy_params.ug_red_envelope` 按原类型关闭。详情扩展和视频附属红包同样处理，保留视频地址。
+- `/2/checkin/popup`、`info`、`list`、`stream` 仅隐藏已有 `show/show_time` 和已知弹层；`m.weibo.cn/c/checkin/ug/v2/signin/signin` 仅清理已知活动/回归红包弹层。**不接管 `checkin/add`、`checkin/reward`、`ug/task/complete` 等写入接口，不伪造任务成功或清空余额。** 原有 `checkin/show` 定向净化继续保留。
+- 消息任务推广仅按上游识别的官方任务账号 ID 精确过滤，不按“领取奖励”等正文关键词删除普通消息。
+- 评论列表（包括 `data` 数组、`comments`、`hot_comments` 和 `reply_comment`）清理已知装饰字段，不改评论内容、分页、用户名、认证、会员等级及关注资料；不按 AI 账号昵称删除正常评论。
+- 界面精简同时清理已知 AI 预载/提问入口及精确灰度键；不拦截普通私信，也不整块删除含点赞/评论按钮的底栏。
+
+## 来源与许可证
+
+2026-12-10 只读审阅了 [Hey-sayiwanna/Surge-Modules](https://github.com/Hey-sayiwanna/Surge-Modules) 的 [WeiboPure.plugin](https://github.com/Hey-sayiwanna/Surge-Modules/blob/main/WeiboPure.plugin) 和 [WeiboPure.v23.js](https://github.com/Hey-sayiwanna/Surge-Modules/blob/main/Weibo/WeiboPure.v23.js)。核验时主分支为 `fea4ee72cee25a78cb091d736290b4afe9c2a1e6`，GitHub 仓库 API 的 `license` 为 `null`，递归目录无 LICENSE/COPYING/NOTICE 授权文件，README 版权声明未授予明确开源许可。
+
+因此本仓库**未复制、内置或加载其脚本代码**；仅参考其描述的接口行为与字段，基于 Logic 原有统一处理器独立实现，并用虚构合成数据测试。此说明不是上游授权声明。未引入其会员身份伪造、宽泛任务写入拒绝、按正文过滤投票整帖、广域直连或大范围灰度正则替换。
 
 ## 维护边界
 
 - 仅处理已识别的广告结构，未知字段和结构默认透传
-- 国内版处理 35 个业务接口和 3 个开屏入口，不改写请求或网络类型
-- 国际版、皮肤和图标使用各自独立脚本；历史 `weibo_main.js`、`weibo_ads.js`、`weibo_launch.js` 不再加载
-- 仅读取上述开关，不读写其他插件的设置，不发起额外网络请求
+- 国内版统一处理 43 个业务入口（含更多功能与任务中心）和 3 个开屏入口；不改写请求或 `networktype`
+- 仅对 `weibo.cn`、`weibo.com`、`weibocdn.com` 配置直连；`weibo.cn/com` 的 QUIC 拒绝规则排在直连之前，以回退 HTTP/2 并保障 MitM；未加入 `connect.qq.com`、`sina.cn` 等广域直连
+- 国际版、皮肤和图标使用各自独立脚本；这五项新增参数仅控制国内版统一处理器；历史 `weibo_main.js`、`weibo_ads.js`、`weibo_launch.js` 不再加载
+- 仅读取上述兼容开关和原生参数，不写其他插件的设置，不发起额外网络请求
 - 需启用 MitM
 
 ## 验证
@@ -42,6 +67,10 @@ node Loon/Script/Weibo/tests/feed.cjs
 node Loon/Script/Weibo/tests/cleanup.cjs
 node Loon/Script/Weibo/tests/notice-profile.cjs
 node Loon/Script/Weibo/tests/detail-profile.cjs
+node Loon/Script/Weibo/tests/configuration.cjs
+node Loon/Script/Weibo/tests/rewards.cjs
+# 可选：默认强净化在本地HAR上的正文、身份、计数、分页及幂等不变量
+node Loon/Script/Weibo/tests/har-default.cjs <本地HAR路径>
 # 可选：回放本地 HAR 中的详情广告、评论及资料头部领会员横幅
 node Loon/Script/Weibo/tests/detail-profile.cjs <本地HAR路径>
 # 可选：重现当前 HEAD 在合成详情广告与 fhy 会员横幅样本上的遗漏（修复提交前预期失败）
@@ -54,4 +83,6 @@ node Loon/Script/Weibo/tests/cleanup.cjs <本地HAR路径>
 node Loon/Script/Weibo/tests/notice-profile.cjs <本地HAR路径>
 ```
 
-HAR 回放验证响应结构和正常内容保留；手机界面的实际隐藏效果需真机验证。
+HAR 回放验证响应结构和正常内容保留；手机界面的实际隐藏效果需真机验证。旧 `cleanup.cjs` / `detail-profile.cjs` 的 HAR 分支显式关闭本次新增装饰与奖励处理，继续逐字检查原有目标；默认强净化另由 `har-default.cjs` 验证内容、身份、计数、分页及幂等不变量，具体新增字段由合成测试逐类断言。
+
+本次本地验证：7 套无网络测试共 129 项通过（含配置 33 项、奖励装饰 9 项）；本地 HAR 默认回放 17 份 JSON 响应、16 份有改写、0 份不变量失败；详情广告/会员横幅精确 HAR 回放移除 2 张广告和 2 个横幅，并保留 3 份评论响应。现有 HAR 不覆盖发现接口，也缺少旧浮窗/投票和动态全覆盖用例，故 `har-replay.cjs`、`cleanup.cjs <HAR>` 与 `notice-profile.cjs <HAR>` 的完整覆盖断言未满足，不能宣称这些真实场景已通过；各自合成回归均保留并通过。新增点赞奖励及红包样式只有合成样本证据，实际 App 缓存及服务端实验变化仍需真机确认，未伪造灰度版本强制刷新。HAR 只读留在本地，未复制正文或凭证到仓库。
