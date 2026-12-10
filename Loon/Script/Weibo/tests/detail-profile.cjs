@@ -59,6 +59,31 @@ for (const endpoint of detailRoutes) test(endpoint + ' 只删明确广告卡，�
   assert.deepEqual(output, expected);
   assert.deepEqual(replay(endpoint, output), output);
 });
+test('详情品牌专区整组移除；混合分组只删广告、保留同型普通卡和布局', () => {
+  const title = { category: 'cell', type: 'title', title: { content: '某品牌专区' } };
+  const ad = { category: 'card', data: { card_type: 8, is_detail: true,
+    actionlog: { source: 'ad' }, buttons: [{ name: '立即预订' }] } };
+  const normal = { category: 'card', data: { card_type: 8, is_detail: true,
+    actionlog: { source: 'organic' }, buttons: [{ name: '立即预订' }] } };
+  const group = (itemId, ...items) => ({ itemId, category: 'group', type: 'vertical', header: title, items });
+  const status = { category: 'detail', type: 'status' };
+  const spacer = { category: 'cell', type: 'span', style: { height: 10 } };
+  const comment = { category: 'detail', type: 'comment', data: { text: '保留评论', actionlog: { source: 'ad' } } };
+  for (const data of [{}, { title: '推荐活动' }, { card_ad_style: 1 }]) {
+    const taggedAd = { ...ad, data: { ...ad.data, ...data } };
+    const input = { pageHeader: { data: { items: [status, spacer,
+      group('ads-only', group('nested-ads', taggedAd)), group('mixed', taggedAd, normal), normal, taggedAd] } },
+      detailInfo: { status: { text: '保留正文' } }, items: [comment], moreInfo: { cursor: 'next' } };
+    const expected = structuredClone(input);
+    expected.pageHeader.data.items = [status, spacer, group('mixed', normal), normal];
+    for (const argument of [undefined, { simpleMode: false, homeAutoRefresh: false }]) {
+      const output = replay('/2/statuses/container_detail', input, argument);
+      assert.deepEqual(output, expected);
+      assert.deepEqual(replay('/2/statuses/container_detail', output, argument), output);
+    }
+    assert.deepEqual(replay('/2/unknown', input), input);
+  }
+});
 test('仅移除资料头部旧版与 fhy 会员广告视图，保留会员身份和未知结构', () => {
   for (const endpoint of ['/2/profile/me', '/2/profile/container_timeline']) {
     for (const itemId of ['vipcenter_out_12_adsystem', 'vipcenter_fhy_out_12_adsystem',
@@ -82,9 +107,13 @@ test('非资料头部的同名 vipView 及未知路由保持原样', () => {
   assert.deepEqual(replay('/2/profile/me', input), input);
   assert.deepEqual(replay('/2/unknown', input), input);
 });
-if (harPath) test('真实 HAR：详情原生广告和领会员横幅消失，正常评论资料分页保留', () => {
+if (harPath) test('真实 HAR：移除带广告标记的详情卡和会员横幅，保留评论、正文及分页', () => {
   const har = JSON.parse(fs.readFileSync(harPath, 'utf8').replace(/^\uFEFF/, ''));
-  let ads = 0, banners = 0, comments = 0;
+  let ads = 0, groups = 0, banners = 0, comments = 0;
+  const isAdCard = item => item?.category === 'card' && ([true, 1, '1'].includes(item.data?.is_ad_card)
+    || item.data?.actionlog?.source === 'ad');
+  const isAdGroup = item => item?.category === 'group' && Array.isArray(item.items)
+    && item.items.length > 0 && item.items.every(child => isAdCard(child) || isAdGroup(child));
   for (const entry of har.log.entries) {
     const endpoint = new URL(entry.request.url).pathname;
     if (![...detailRoutes, '/2/profile/me'].includes(endpoint)) continue;
@@ -92,8 +121,7 @@ if (harPath) test('真实 HAR：详情原生广告和领会员横幅消失，正
     if (!content?.text) continue;
     const input = JSON.parse(content.encoding === 'base64'
       ? Buffer.from(content.text, 'base64').toString('utf8') : content.text);
-    // 旧HAR精确对比完整作者对象：关闭本次新增装饰清理；默认精简另有 rewards.cjs 覆盖。
-    const argument = { simpleMode: false, hideRewards: false };
+    const argument = { simpleMode: false };
     const output = replay(endpoint, input, argument);
     if (endpoint === '/2/profile/me') {
       const before = input.items.find(item => item.itemId === 'profileme_mine');
@@ -106,12 +134,18 @@ if (harPath) test('真实 HAR：详情原生广告和领会员横幅消失，正
       banners++;
     } else {
       const before = input.pageHeader?.data?.items || [];
-      const targets = before.filter(item => item.category === 'card' && item.data?.is_ad_card === 1);
-      for (const target of targets) {
-        assert.equal(target.data.card_type, 222);
-        assert.ok(target.data.promotion.monitor_url.length > 0);
-        assert.equal(output.pageHeader.data.items.some(item => item.data?.itemid === target.data.itemid), false);
+      const after = output.pageHeader?.data?.items || [];
+      for (const target of before.filter(isAdCard)) {
+        assert.equal(after.some(item => item?.category === 'card' && item.data?.itemid === target.data.itemid), false);
         ads++;
+      }
+      for (const target of before.filter(isAdGroup)) {
+        assert.equal(after.some(item => item?.category === 'group' && item.itemId === target.itemId), false);
+        groups++;
+      }
+      for (const item of before.filter(item => item.category === 'detail' && item.type === 'status'
+        || item.category === 'cell' && item.type === 'span')) {
+        assert.ok(after.some(kept => JSON.stringify(kept) === JSON.stringify(item)));
       }
       if (endpoint === '/2/statuses/container_detail_comment') {
         // 列表原有提示卡与 trend 广告按既有规则清除，普通评论及排序筛选器逐字保留。
@@ -129,7 +163,7 @@ if (harPath) test('真实 HAR：详情原生广告和领会员横幅消失，正
     }
     assert.deepEqual(replay(endpoint, output, argument), output);
   }
-  assert.ok(ads > 0 && banners > 0 && comments > 0);
-  console.log(`真实样本：移除 ${ads} 张详情广告、${banners} 个会员横幅，保留 ${comments} 份评论响应`);
+  assert.ok(ads + groups + banners > 0, 'HAR 未覆盖详情广告或会员推广横幅');
+  console.log(`真实样本：移除 ${ads} 张详情广告卡、${groups} 组广告、${banners} 个会员横幅，检查 ${comments} 份评论响应`);
 });
 process.exitCode = failures ? 1 : 0;

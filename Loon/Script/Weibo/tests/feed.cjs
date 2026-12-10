@@ -318,7 +318,8 @@ const detail = {
 };
 assert.deepEqual(process('statuses/container_detail', detail), {
   ...detail,
-  pageHeader: { data: { items: [detailStatus, { ...mixedGroup, items: [normalCard] }, normalDetailGroup] } },
+  pageHeader: { data: { items: [detailStatus, { ...mixedGroup, items: [normalCard] },
+    { ...followRecommendationGroup, items: [followRecommendationGroup.items[1]] }, normalDetailGroup] } },
   detailInfo: { ...detail.detailInfo, status: cleanPost }
 });
 

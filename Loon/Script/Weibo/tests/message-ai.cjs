@@ -124,13 +124,13 @@ test('独立预载仅在开启时按已知包装本地秒回', () => {
   const raw = ' { "status": 500, "data": {"keep": 1} } ';
   assert.deepEqual(run(preload, raw), { body: raw });
 });
-test('插件与运行时仅匹配精确端点；共享单一缓存版本与五项参数', () => {
+test('插件与运行时仅匹配精确端点；共享单一缓存版本与两项参数', () => {
   const rules = [...plugin.matchAll(/^(request|response) if \$\{url\} ~= \/(.+?)\/([a-z]*) then script\("([^"]+)"\) with requires_body=(\w+)/gm)]
     .map(m => ({ phase: m[1], re: new RegExp(m[2], m[3]), script: m[4], body: m[5] }));
   assert.equal(new Set(rules.map(rule => rule.script)).size, 1);
   const date = /^#!date=(.+)$/m.exec(plugin)[1].replace(/\D/g, '');
   assert.ok(rules[0].script.endsWith('/weibo.js?v=' + date));
-  assert.equal((plugin.split('[Argument]')[1].split('[Rule]')[0].match(/^[a-z]\w* = switch,/gm) || []).length, 5);
+  assert.equal((plugin.split('[Argument]')[1].split('[Rule]')[0].match(/^[a-z]\w* = switch,/gm) || []).length, 2);
   const raw = ' { "data": {"keep": 1} } ';
   for (const target of [dm, half, detail, search, entrance, preload, dm.replace('api.weibo.cn', 'mapi.weibo.com')]) {
     for (const suffix of ['', '?id=1', '#fragment']) {

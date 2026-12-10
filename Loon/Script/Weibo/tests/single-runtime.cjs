@@ -12,7 +12,7 @@ const lite = (action, host = 'weibointl.api.weibo.cn') => `https://${host}/porta
 const actions = ['open_app', 'get_searching_info', 'search_topic', 'get_coopen_ads', 'trends', 'user_center', 'simple', 'discover_all', 'appicon', 'iconstyle', 'icon', 'skin'];
 const skins = ['https://api.weibo.cn/2/!/client/light_skin', 'https://new.vip.weibo.cn/littleskin/preview',
   'https://new.vip.weibo.cn/aj/appicon/list'];
-const off = { simpleMode: false, hideRecommendations: false, hideVoteEntry: false, hideRewards: false, homeAutoRefresh: false };
+const off = { simpleMode: false, homeAutoRefresh: false };
 let count = 0;
 function test(name, fn) { fn(); count++; console.log('通过：' + name); }
 function run(url, input, stored = null, argument, raw = false) {
@@ -108,7 +108,7 @@ test('轻享版清理会员促销卡但保留正常会员等级与认证', () =>
   assert.deepEqual(run(lite('user_center'), { data: { user, cards: [normal, { items: [{ type: 'personal_vip' }] }] } }),
     { data: { user, cards: [normal] } });
 });
-test('主版五开关不会影响轻享版已有六项广告净化', () => {
+test('关闭主版两项设置不会影响轻享版既有净化', () => {
   for (const action of actions) {
     const input = { data: { close_ad_setting: 1, cards: [], text: '正常' } };
     assert.deepEqual(run(lite(action), input, null, off), run(lite(action), input));

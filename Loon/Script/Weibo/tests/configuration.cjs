@@ -1,4 +1,4 @@
-// 五项原生参数、旧配置兼容及广告保留边界；不依赖网络或个人数据。
+// 两项原生参数、旧配置兼容及常驻净化边界；不依赖网络或个人数据。
 // node Loon/Script/Weibo/tests/configuration.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -46,17 +46,25 @@ function assertSimpleOff(args, stored) {
   assert.deepEqual(out.statuses[0].bottom_bar_dyna, interfacePost.bottom_bar_dyna);
   assert.deepEqual(out.statuses[0].page_info.media_info.play_completion_actions,
     interfacePost.page_info.media_info.play_completion_actions);
-  assert.equal(out.statuses[0].extend_info.ai_vote_info, undefined, '独立投票开关默认仍开启');
+  assert.equal(out.statuses[0].extend_info.ai_vote_info, undefined, '关闭精简仍清理投票入口');
   assert.equal(out.next_cursor, 'next');
 }
 
-test('原生参数仅五项且默认开启，直连与QUIC仅限微博域名', () => {
-  const section = plugin.split('[Argument]')[1].split('[Script]')[0];
-  const declarations = [...section.matchAll(/^(\w+)\s*=\s*switch,(true|false),tag=([^,\n]+)/gm)];
-  assert.deepEqual(declarations.map(m => [m[1], m[2], m[3]]), [
-    ['simpleMode', 'true', '界面精简'], ['hideRecommendations', 'true', '隐藏推荐卡'],
-    ['hideVoteEntry', 'true', '隐藏投票入口'], ['hideRewards', 'true', '屏蔽任务红包'],
-    ['homeAutoRefresh', 'true', '首页自动刷新']
+const obsoleteToggles = { hideRecommendations: false, hideVoteEntry: false, hideRewards: false };
+const permanentCleanupArguments = [
+  undefined,
+  { simpleMode: false },
+  { ...obsoleteToggles, simpleMode: false },
+  JSON.stringify({ ...obsoleteToggles, simpleMode: false }),
+  'hideRecommendations=0&hide%56oteEntry=%30&hideRewards=+false+&simpleMode=false'
+];
+
+test('原生参数仅两项且默认开启，直连与QUIC仅限微博域名', () => {
+  const section = plugin.split(/^\[Argument\]\s*$/m)[1]?.split(/^\[/m)[0];
+  assert.ok(section, '必须声明原生参数');
+  const declarations = section.split('\n').map(line => line.trim()).filter(line => line && !line.startsWith('#'));
+  assert.deepEqual(declarations.map(line => line.match(/^(\w+)\s*=\s*switch,(true|false),tag=([^,]+)/)?.slice(1)), [
+    ['simpleMode', 'true', '界面精简'], ['homeAutoRefresh', 'true', '首页自动刷新']
   ]);
   assert.deepEqual(plugin.split('[Rule]')[1].split('[Script]')[0].split('\n').filter(line => line && !line.startsWith('#')), [
     'AND,((DOMAIN-SUFFIX,weibo.cn),(PROTOCOL,QUIC)),REJECT',
@@ -66,7 +74,7 @@ test('原生参数仅五项且默认开启，直连与QUIC仅限微博域名', (
   ]);
 });
 test('未传参数与原生全默认参数行为一致且保留帖子', () => {
-  const defaults = { simpleMode: true, hideRecommendations: true, hideVoteEntry: true, homeAutoRefresh: true };
+  const defaults = { simpleMode: true, homeAutoRefresh: true };
   for (const [endpoint, input] of [['statuses/container_timeline', home], ['client/abserver_list', flags]]) {
     assert.deepEqual(run(endpoint, input), run(endpoint, input, defaults));
   }
@@ -74,6 +82,10 @@ test('未传参数与原生全默认参数行为一致且保留帖子', () => {
   assert.equal(out.statuses.length, 1);
   assert.equal(out.statuses[0].text, interfacePost.text);
   assert.equal(out.statuses[0].retweeted_status.text, '原文');
+  assert.deepEqual(out.statuses[0].bottom_bar_dyna.cell_item, { comment: { count: 2 } });
+  assert.deepEqual(out.statuses[0].page_info.media_info.play_completion_actions, []);
+  assert.equal(run('client/abserver_list', { value: { p_feed_home_auto_refresh_ea1: false } })
+    .value.p_feed_home_auto_refresh_ea1, true);
 });
 for (const value of [false, 0, 'false', '0', ' FALSE ']) {
   test(`对象布尔关闭界面精简：${JSON.stringify(value)}`, () => assertSimpleOff({ simpleMode: value }));
@@ -98,42 +110,52 @@ for (const args of [null, [], 42, true, '', '{broken', '[]', { simpleMode: 'mayb
   });
 }
 test('损坏单项不吞掉其他参数且重复键以末项为准', () => {
-  assertSimpleOff('hideVoteEntry=%XX&simpleMode=true&simpleMode=false');
+  assertSimpleOff('homeAutoRefresh=%XX&simpleMode=true&simpleMode=false');
 });
 test('旧配置损坏或不匹配类型也保持默认', () => {
   for (const stored of ['{broken', '[]', 'null', JSON.stringify({ hideFeedAiButton: 'false' })]) {
     assert.deepEqual(run('statuses/container_timeline', home, undefined, stored), run('statuses/container_timeline', home));
   }
 });
-test('关闭推荐卡仍删除显式广告，不删除首页频道', () => {
+test('推荐卡与显式广告常驻清理，保留首页推荐频道和正常内容', () => {
   const normal = { category: 'feed', data: { id: 'normal', text: '推荐音乐' } };
-  const recommend = { category: 'group', trend_name: 'super_topic_recommend_card', items: [normal] };
-  const input = { items: [normal, recommend, { data: { is_ad: 1 } }], pageDatas: [{ pageId: 'homeHot' }] };
-  const on = run('statuses/container_timeline', input);
-  const off = run('statuses/container_timeline', input, { hideRecommendations: false });
-  assert.deepEqual(on.items, [normal]);
-  assert.deepEqual(off.items, [normal, recommend]);
-  assert.deepEqual(off.pageDatas, input.pageDatas);
+  const recommendations = ['super_topic_recommend_card', 'recommend_video_card']
+    .map(trend_name => ({ category: 'group', trend_name, items: [normal] }));
+  const input = { items: [normal, ...recommendations, { data: { is_ad: 1 } }], pageDatas: [{ pageId: 'homeHot' }] };
+  // 详情净化可识别标题中的推荐词，正文中同样的词不应触发。
   const detail = { items: [normal, { header: { title: '为你推荐' } },
     { data: { card_ad_style: 1 } }, { category: 'card', data: { is_ad_card: true } },
     { data: { adType: '广告' } }, { data: { adType: '相关内容' } }] };
-  assert.deepEqual(run('statuses/container_detail', detail, { hideRecommendations: false }).items,
-    [normal, { header: { title: '为你推荐' } }, { data: { adType: '相关内容' } }]);
-  const profile = { items: [{ category: 'cell', type: 'title', itemId: 'mine_attent_title' },
+  const profile = { items: [normal, { category: 'cell', type: 'title', itemId: 'mine_attent_title' },
     { category: 'mine', type: 'mineAttent', itemId: '100505_-_meattent_-_123' }] };
-  assert.deepEqual(run('profile/me', profile).items, []);
-  assert.deepEqual(run('profile/me', profile, { hideRecommendations: false }), profile);
+  for (const args of permanentCleanupArguments) {
+    assert.deepEqual(run('statuses/container_timeline', input, args), { ...input, items: [normal] });
+    assert.deepEqual(run('statuses/container_detail', detail, args).items, [normal]);
+    assert.deepEqual(run('profile/me', profile, args).items, [normal]);
+  }
 });
-test('关闭投票入口净化会保留原文转发视频和详情投票，不影响广告处理', () => {
-  const out = run('statuses/container_detail', { detailInfo: { status: interfacePost, extend: { ai_vote_info: { id: 1 } } } },
-    { hideVoteEntry: false, simpleMode: false });
-  assert.deepEqual(out.detailInfo.status, interfacePost);
-  assert.deepEqual(out.detailInfo.extend.ai_vote_info, { id: 1 });
-  const value = run('client/abserver_list', flags, { hideVoteEntry: false }).value;
-  assert.equal(value.p_feed_ai_vote_ios_enable, true);
-  assert.equal(value.p_feed_ruibin_enable_ai_vote, 'true');
-  assert.equal(value.p_publisher_vote_enable, true);
-  assert.equal(value.p_ad_redPacket_enable, false);
+test('旧参数不会关闭投票或奖励净化，保留详情正文、转发、视频及发帖投票', () => {
+  const detail = { detailInfo: { status: interfacePost, extend: { ai_vote_info: { id: 1 }, comments_count: 3 } } };
+  const voteFreePost = structuredClone(interfacePost);
+  delete voteFreePost.extend_info.ai_vote_info;
+  delete voteFreePost.retweeted_status.extend_info.ai_vote_info;
+  voteFreePost.page_info.media_info.vote_is_show = 0;
+  const like = { ok: 1, attitudes_count: 2, reward_info: { coin: 1 }, popup: { title: '虚构领奖提示' } };
+  const stored = JSON.stringify(obsoleteToggles);
+  // 旧参数无论对象、JSON 还是 URL 编码字符串，以及残留的旧存储，都不能关闭任一净化。
+  for (const args of permanentCleanupArguments) {
+    const status = structuredClone(voteFreePost);
+    if (args === undefined) {
+      delete status.bottom_bar_dyna.cell_item.ai_search;
+      status.page_info.media_info.play_completion_actions = [];
+    }
+    assert.deepEqual(run('statuses/container_detail', detail, args, stored),
+      { detailInfo: { status, extend: { comments_count: 3 } } });
+    assert.deepEqual(run('client/abserver_list', flags, args, stored).value, { ...flags.value,
+      p_feed_ai_vote_ios_enable: false, p_feed_ruibin_enable_ai_vote: 'false',
+      p_vote_topic_guide_enable: false, p_ad_redPacket_enable: false });
+    assert.deepEqual(run('like/set_like', like, args, stored), { ok: 1, attitudes_count: 2 });
+  }
 });
 test('自动刷新支持开关并保留字段类型和未知值，兼容旧null', () => {
   for (const [input, expected] of [[true, false], ['true', 'false'], [1, 1], ['group', 'group'], [null, null]]) {

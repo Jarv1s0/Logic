@@ -1,5 +1,5 @@
 #!name=微博去广告&净化
-#!desc=官方主版为主，兼容轻享版；移除开屏、信息流、发现、详情、评论与个人页推广；默认精简消息页、隐藏AI智搜及推荐卡、投票入口、点赞任务红包样式与领奖弹层，保留正常帖子和点赞结果。兼容原生极简15项本地设置与图标皮肤展示，五项原生参数可调，微博域名直连并阻断QUIC以保障MitM。
+#!desc=官方主版为主，兼容轻享版；清理开屏、信息流、发现、详情（含品牌专区）、评论与个人页广告，保留评论气泡与会员装饰。推荐卡、投票入口和任务红包按固定规则净化，仅保留界面精简、首页自动刷新两个开关。
 #!author=Jarv1s0[https://github.com/Jarv1s0/Logic]
 #!homepage=https://github.com/Jarv1s0/Logic/tree/master/Loon
 #!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Weibo.png
@@ -8,13 +8,10 @@
 #!system = iOS, iPadOS
 #!system_version =
 #!loon_version =3.5.1(983)
-#!date=2026-12-10 15:45:59
+#!date=2026-12-10 16:00:00
 
 [Argument]
-simpleMode = switch,true,tag=界面精简,desc=隐藏发现群和已识别的营销通知夹、详情/半屏评论/搜索智搜及预载；精简头像红点、评论装饰和视频结束动作；关闭不影响广告净化
-hideRecommendations = switch,true,tag=隐藏推荐卡,desc=移除已识别的首页超话及视频推荐卡和详情与我的页推荐卡；不隐藏首页推荐频道
-hideVoteEntry = switch,true,tag=隐藏投票入口,desc=隐藏已识别的AI话题投票及视频投票入口；保留微博正文与转发
-hideRewards = switch,true,tag=屏蔽任务红包,desc=移除点赞领奖任务与红包按钮样式和奖励弹层；保留点赞结果与签到任务及提现数据
+simpleMode = switch,true,tag=界面精简,desc=隐藏发现群和营销通知夹、头像提示、首页红点、消息汇总数字、AI 智搜及视频结束动作；不影响广告过滤、评论气泡和会员装饰
 homeAutoRefresh = switch,true,tag=首页自动刷新,desc=控制已识别的首页自动刷新实验；不修改其他刷新间隔
 
 # 业务与开屏响应由本仓库独立净化，不注入设置入口；行为与验证边界见 Docs/weibo.md。
@@ -27,21 +24,21 @@ DOMAIN-SUFFIX,weibo.com,DIRECT
 DOMAIN-SUFFIX,weibocdn.com,DIRECT
 
 [Script]
-response if ${url} ~= /^https?:\/\/m?api\.weibo\.c(?:n|om)(?:\/2\/!\/client\/light_skin|\/2\/checkin\/popup|\/2\/checkin\/info|\/2\/checkin\/list|\/2\/checkin\/stream|\/2\/like\/set_like|\/2\/direct_messages\/user_list|\/2\/direct_messages\/ai_may_be_ask_show|\/2\/direct_messages\/ai_may_be_ask_generate|\/2\/statuses\/container_timeline_hot|\/2\/statuses\/container_positive|\/2\/guest\/container_timeline_hot|\/2\/statuses\/container_timeline_unread|\/2\/statuses\/container_timeline|\/2\/live\/media_homelist|\/2\/remind\/hometab_dot|\/2\/remind\/unread_count|\/2\/messageflow\/notice|\/2\/statuses\/container_detail|\/2\/statuses\/container_detail_comment|\/2\/statuses\/container_detail_forward|\/2\/comments\/build_comments|\/2\/search\/finder|\/2\/search\/container_timeline|\/2\/search\/container_discover|\/2\/!\/was\/finder\/searchbarchange|\/2\/cardlist|\/2\/flowpage|\/2\/searchall|\/2\/profile\/me|\/2\/profile\/container_timeline|\/2\/video\/comment_half_screen|\/2\/video\/flow_stream|\/2\/video\/flow_stream_cache|\/2\/push\/daily|\/2\/push\/active|\/2\/push\/info|\/2\/guest\/push_active|\/2\/groups\/allgroups\/v2|\/2\/client\/get_grayfeature|\/2\/client\/abserver_list|\/2\/checkin\/show|\/2\/video\/remind_info|\/2\/video\/home_channels)(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博统一响应净化"
-response if ${url} ~= /^https?:\/\/m\.weibo\.cn\/c\/mecard\/cardv3(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博更多功能净化"
-response if ${url} ~= /^https?:\/\/m\.weibo\.cn\/c\/checkin\/ug\/v2\/signin\/signin(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博任务中心弹层净化"
-response if ${url} ~= /^https?:\/\/bootpreload\.uve\.weibo\.com\/v\d+\/ad\/preload(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博开屏响应净化"
-response if ${url} ~= /^https?:\/\/bootrealtime\.uve\.weibo\.com\/v3\/ad\/realtime(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博开屏响应净化"
-response if ${url} ~= /^https?:\/\/(?:sdkapp\.uve\.weibo\.com\/interface\/sdk\/sdkad\.php|wbapp\.uve\.weibo\.com\/(?:preload\/get_ad|wbapplua\/wbpullad\.lua))(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博开屏响应净化"
+response if ${url} ~= /^https?:\/\/m?api\.weibo\.c(?:n|om)(?:\/2\/!\/client\/light_skin|\/2\/checkin\/popup|\/2\/checkin\/info|\/2\/checkin\/list|\/2\/checkin\/stream|\/2\/like\/set_like|\/2\/direct_messages\/user_list|\/2\/direct_messages\/ai_may_be_ask_show|\/2\/direct_messages\/ai_may_be_ask_generate|\/2\/statuses\/container_timeline_hot|\/2\/statuses\/container_positive|\/2\/guest\/container_timeline_hot|\/2\/statuses\/container_timeline_unread|\/2\/statuses\/container_timeline|\/2\/live\/media_homelist|\/2\/remind\/hometab_dot|\/2\/remind\/unread_count|\/2\/messageflow\/notice|\/2\/statuses\/container_detail|\/2\/statuses\/container_detail_comment|\/2\/statuses\/container_detail_forward|\/2\/comments\/build_comments|\/2\/search\/finder|\/2\/search\/container_timeline|\/2\/search\/container_discover|\/2\/!\/was\/finder\/searchbarchange|\/2\/cardlist|\/2\/flowpage|\/2\/searchall|\/2\/profile\/me|\/2\/profile\/container_timeline|\/2\/video\/comment_half_screen|\/2\/video\/flow_stream|\/2\/video\/flow_stream_cache|\/2\/push\/daily|\/2\/push\/active|\/2\/push\/info|\/2\/guest\/push_active|\/2\/groups\/allgroups\/v2|\/2\/client\/get_grayfeature|\/2\/client\/abserver_list|\/2\/checkin\/show|\/2\/video\/remind_info|\/2\/video\/home_channels)(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博统一响应净化"
+response if ${url} ~= /^https?:\/\/m\.weibo\.cn\/c\/mecard\/cardv3(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博更多功能净化"
+response if ${url} ~= /^https?:\/\/m\.weibo\.cn\/c\/checkin\/ug\/v2\/signin\/signin(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博任务中心弹层净化"
+response if ${url} ~= /^https?:\/\/bootpreload\.uve\.weibo\.com\/v\d+\/ad\/preload(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博开屏响应净化"
+response if ${url} ~= /^https?:\/\/bootrealtime\.uve\.weibo\.com\/v3\/ad\/realtime(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博开屏响应净化"
+response if ${url} ~= /^https?:\/\/(?:sdkapp\.uve\.weibo\.com\/interface\/sdk\/sdkad\.php|wbapp\.uve\.weibo\.com\/(?:preload\/get_ad|wbapplua\/wbpullad\.lua))(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博开屏响应净化"
 
-response if ${url} ~= /^https?:\/\/dp\.im\.weibo\.cn\/entrance(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博发现群入口净化"
-request if ${url} ~= /^https?:\/\/ai\.s\.weibo\.com\/api\/chat\/pm\/preload\.json(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=false, timeout=60, tag="微博智搜预载本地应答"
+response if ${url} ~= /^https?:\/\/dp\.im\.weibo\.cn\/entrance(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博发现群入口净化"
+request if ${url} ~= /^https?:\/\/ai\.s\.weibo\.com\/api\/chat\/pm\/preload\.json(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=false, timeout=60, tag="微博智搜预载本地应答"
 
 # 轻享版与官方主版共用唯一运行脚本。
-request if ${url} ~= /^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?(?:[^&]*&)*a=simple_setting(?:&|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=false, timeout=60, tag="微博轻享版极简本地保存"
-response if ${url} ~= /^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?(?:[^&]*&)*a=(?:open_app|get_searching_info|search_topic|get_coopen_ads|trends|user_center|simple|discover_all|appicon|iconstyle|icon|skin)(?:&|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博轻享版净化"
+request if ${url} ~= /^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?(?:[^&]*&)*a=simple_setting(?:&|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=false, timeout=60, tag="微博轻享版极简本地保存"
+response if ${url} ~= /^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?(?:[^&]*&)*a=(?:open_app|get_searching_info|search_topic|get_coopen_ads|trends|user_center|simple|discover_all|appicon|iconstyle|icon|skin)(?:&|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博轻享版净化"
 
-response if ${url} ~= /^https?:\/\/new\.vip\.weibo\.c(?:n|om)\/(?:aj\/(?:appicon|iconstyle)\/list|littleskin\/preview)(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210154559") with requires_body=true, timeout=60, tag="微博图标皮肤本地展示"
+response if ${url} ~= /^https?:\/\/new\.vip\.weibo\.c(?:n|om)\/(?:aj\/(?:appicon|iconstyle)\/list|littleskin\/preview)(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261210160000") with requires_body=true, timeout=60, tag="微博图标皮肤本地展示"
 
 [MITM]
 hostname = *.weibo.cn, *.weibo.com, weibo.com

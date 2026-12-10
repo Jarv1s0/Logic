@@ -5,6 +5,13 @@ const os = require('node:os');
 const path = require('node:path');
 const cp = require('node:child_process');
 const entries = [];
+const display = { comment_bubble: { style: 'synthetic' }, comment_badge: { title: '虚构徽章' },
+  comment_bullet_screens_message: { text: '虚构弹幕' }, vip_button: { title: '虚构按钮' },
+  pic_bg_new: 'https://example.invalid/background', pic_bg_type: 1,
+  pic_bg_scheme: 'synthetic://background', pic_bg_biz: { theme: 'synthetic' },
+  user: { id: 'synthetic-user', verified: true, mbtype: 12, mbrank: 7,
+    avatargj_id: 'ornament', avatar_extend_info: { style: 'synthetic' }, cardid: 'theme',
+    icons: [{ name: 'synthetic' }], mb_like_privilege: { level: 1 } } };
 function add(endpoint, data) {
   const content = { text: JSON.stringify(data) };
   entries.push({ request: { url: 'https://api.weibo.cn/2/' + endpoint }, response: {
@@ -12,14 +19,15 @@ function add(endpoint, data) {
   } });
 }
 add('search/finder', { channelInfo: { channels: [{ key: 'discover_channel', pageId: 'synthetic', apiPath: '/2/search/container_discover',
-  payload: { items: [{ category: 'feed', data: { id: 1, text: '虚构正常微博' } }, { category: 'feed', data: { id: 2, ad_state: 1 } }], moreInfo: { cursor: 'next' } }
+  payload: { items: [{ category: 'feed', data: { id: 1, text: '虚构正常微博', ...display } }, { category: 'feed', data: { id: 2, ad_state: 1 } }], moreInfo: { cursor: 'next' } }
 }] } });
 add('statuses/container_detail', { items: [], pageHeader: { data: { items: [{ category: 'card', data: {
   itemid: 'synthetic_ad', card_type: 222, is_ad_card: 1, promotion: { monitor_url: ['https://example.invalid/ad'] }
 } }] } }, detailInfo: { status: { id: 1, text: '虚构正文', user: { verified: true } } } });
 add('statuses/container_detail_comment', { items: [
   { category: 'detail', type: 'comment_header_tip', data: { tip_msg: '提示' } },
-  { category: 'detail', type: 'comment', data: { id: 3, text: '虚构评论' } },
+  { category: 'detail', type: 'comment', data: { id: 3, text: '虚构评论', ...display,
+    reply_comment: { id: 4, text: '虚构回复', ...display }, comments: [{ id: 5, text: '虚构子评论', ...display }] } },
   { category: 'detail', type: 'comment_header_filter', data: { title: '按热度' } }
 ] });
 add('profile/me', { items: [{ category: 'group', itemId: 'profileme_mine', header: {
