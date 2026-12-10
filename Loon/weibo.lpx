@@ -11,8 +11,8 @@
 #!date=2026-12-10 17:08:00
 
 [Argument]
-simpleMode = switch,true,tag=界面精简,desc=隐藏多余入口、红点提示和 AI 智搜
-homeAutoRefresh = switch,true,tag=首页自动刷新,desc=开启或关闭首页自动刷新
+simpleMode = switch,true,tag=界面精简
+homeAutoRefresh = switch,true,tag=首页自动刷新
 
 # 业务与开屏响应由本仓库独立净化，不注入设置入口；行为与验证边界见 Docs/weibo.md。
 [Rule]
