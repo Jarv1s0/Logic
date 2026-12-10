@@ -10,9 +10,14 @@ const source = baseline
   ? cp.execFileSync('git', ['show', `${baseline}:Loon/Script/Weibo/weibo.js`], { encoding: 'utf8' })
   : fs.readFileSync(path.join(__dirname, '..', 'weibo.js'), 'utf8');
 let failures = 0;
-function test(name, fn) {
+function test(name, fn, privateInput = false) {
   try { fn(); console.log('通过：' + name); }
-  catch (error) { failures++; console.error('失败：' + name + '；' + error.message.split('\n')[0]); }
+  catch (error) {
+    failures++;
+    // HAR 解析错误和断言差异可能带有响应片段，不输出原始错误。
+    if (privateInput) console.error('失败：' + name + '；不变量或本地 HAR 格式不符');
+    else console.error('失败：' + name + '；' + error.message.split('\n')[0]);
+  }
 }
 function replay(endpoint, data, stored = null, argument) {
   let output, calls = 0;
@@ -92,11 +97,33 @@ test('投票显示实验按原类型关闭，自动刷新关闭配置不阻断�
   }
 });
 if (harPath) {
-  const har = JSON.parse(fs.readFileSync(harPath, 'utf8').replace(/^\uFEFF/, ''));
   const decode = content => JSON.parse(content.encoding === 'base64'
     ? Buffer.from(content.text, 'base64').toString('utf8') : content.text);
+  // 旧参数已不能关闭奖励净化；预期仅剔除这些已知奖励字段，其他评论和装饰逐字核对。
+  function withoutRewardStyles(value) {
+    const result = structuredClone(value);
+    function visit(node) {
+      if (Array.isArray(node)) { node.forEach(visit); return; }
+      if (!node || typeof node !== 'object') return;
+      for (const key of ['like_video_animation', 'action_button_icon_dic', 'reward_info',
+        'reward_scheme', 'reward_exhibition_type']) delete node[key];
+      if ([true, 1, '1'].includes(node.alchemy_params?.ug_red_envelope)) {
+        const value = node.alchemy_params.ug_red_envelope;
+        node.alchemy_params.ug_red_envelope = value === true ? false : value === 1 ? 0 : '0';
+      }
+      if (node.video_info && typeof node.video_info === 'object') {
+        delete node.video_info.forward_redpacket_info;
+        delete node.video_info.video_reward;
+      }
+      for (const key of ['data', 'status', 'mblog', 'reply_comment', 'retweeted_status',
+        'comments', 'hot_comments', 'items']) visit(node[key]);
+    }
+    visit(result);
+    return result;
+  }
   let tipCount = 0, floatCount = 0, voteCount = 0, flagCount = 0;
   test('真实 HAR 回放删除目标入口，保留评论、分页、消息浮窗及转发正文', () => {
+    const har = JSON.parse(fs.readFileSync(harPath, 'utf8').replace(/^\uFEFF/, ''));
     for (const entry of har.log.entries) {
       const url = new URL(entry.request.url);
       if (url.hostname !== 'api.weibo.cn') continue;
@@ -104,15 +131,16 @@ if (harPath) {
       if (!['statuses/container_detail', 'statuses/container_detail_comment', 'statuses/container_timeline',
         'push/active', 'client/abserver_list'].includes(endpoint)) continue;
       const input = decode(entry.response._loonOriginal?.content || entry.response.content);
-      // 原HAR逐字断言作者和评论；新增默认装饰清理由 rewards.cjs 单独覆盖。
-      const argument = { simpleMode: false, hideRewards: false };
+      // 只关闭 AI/角标类精简；装饰永久保留，奖励与投票净化始终生效。
+      const argument = { simpleMode: false };
       const output = replay(endpoint, input, null, argument);
       for (const key of ['pageData', 'moreInfo', 'refreshInfo']) assert.deepEqual(output[key], input[key]);
       if (endpoint === 'statuses/container_detail_comment') {
         tipCount += input.items.filter(item => item.type === 'comment_header_tip').length;
         assert.equal(output.items.some(item => item.type === 'comment_header_tip'), false);
         for (const type of ['comment', 'comment_header_filter']) {
-          assert.deepEqual(output.items.filter(item => item.type === type), input.items.filter(item => item.type === type));
+          assert.deepEqual(output.items.filter(item => item.type === type),
+            withoutRewardStyles(input.items.filter(item => item.type === type)));
         }
       }
       if (endpoint === 'statuses/container_detail') {
@@ -141,7 +169,7 @@ if (harPath) {
           voteCount++;
           const kept = output.items.find(candidate => candidate.data?.idstr === item.data.idstr);
           assert.ok(kept, '投票所属微博必须保留');
-          const expected = structuredClone(quoted);
+          const expected = withoutRewardStyles(quoted);
           delete expected.extend_info.ai_vote_info;
           if (Array.isArray(expected.tag_struct)) expected.tag_struct = expected.tag_struct.filter(tag => tag.otype !== 'adFeedDarwinTag');
           assert.deepEqual(kept.data.retweeted_status, expected);
@@ -151,6 +179,6 @@ if (harPath) {
     }
     assert.ok(tipCount > 0 && floatCount > 0 && voteCount > 0 && flagCount > 0, 'HAR 必须实际覆盖全部目标结构');
     console.log(`真实样本：${tipCount} 张评论提示卡、${floatCount} 个推广浮窗、${voteCount} 个投票入口、${flagCount} 个显示开关`);
-  });
+  }, true);
 }
 process.exitCode = failures ? 1 : 0;

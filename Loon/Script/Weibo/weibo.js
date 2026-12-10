@@ -106,9 +106,6 @@ const PROMOTION_DM_LABELS = new Set([
   config.simpleMode = simpleMode ?? true;
   if (simpleMode !== undefined) for (const key of ['hideHomeTabAvatar', 'hideHomeTabRedDot',
     'hideMessageTabNumber', 'hideFeedAiButton', 'hidePlaybackCompletionActions']) config[key] = simpleMode;
-  config.hideRewards = booleanArgument(args.hideRewards) ?? true;
-  config.hideRecommendations = booleanArgument(args.hideRecommendations) ?? true;
-  config.hideVoteEntry = booleanArgument(args.hideVoteEntry) ?? true;
   const autoRefresh = booleanArgument(args.homeAutoRefresh);
   if (autoRefresh !== undefined) config.homeAutoRefresh = autoRefresh;
   const route = resolveRoute($request.url);
@@ -180,7 +177,7 @@ const PROMOTION_DM_LABELS = new Set([
       if (equals < 1) continue;
       try {
         const key = decodeURIComponent(pair.slice(0, equals));
-        if (['simpleMode', 'hideRecommendations', 'hideVoteEntry', 'homeAutoRefresh', 'hideRewards'].includes(key)) {
+        if (key === 'simpleMode' || key === 'homeAutoRefresh') {
           parsed[key] = decodeURIComponent(pair.slice(equals + 1).replace(/\+/g, ' '));
         }
       } catch (_) { /* 单个损坏参数不影响其余参数。 */ }
@@ -236,18 +233,16 @@ const PROMOTION_DM_LABELS = new Set([
         if (config.hideFeedAiButton) cleanDetailAi(data);
         break;
       case 'like':
-        if (config.hideRewards) cleanRewardPayload(data);
+        cleanRewardPayload(data);
         if (isObject(data.status)) cleanInterface(data.status);
         break;
       case 'taskDisplay':
-        if (config.hideRewards) {
-          disableFlag(data, 'show');
-          clearCount(data, 'show_time');
-          removeKeys(data, ['popup', 'popup_new', 'popup_202512']);
-        }
+        disableFlag(data, 'show');
+        clearCount(data, 'show_time');
+        removeKeys(data, ['popup', 'popup_new', 'popup_202512']);
         break;
       case 'taskCenter':
-        if (config.hideRewards && isObject(data.data)) removeKeys(data.data, [
+        if (isObject(data.data)) removeKeys(data.data, [
           'activityLayer', 'business_layer', 'newback_popup', 'newback_layer',
           'newback_redpacket_layer', 'channel_redpacket_layer', 'windfall_layer', 'guest_withdraw_layer'
         ]);
@@ -270,7 +265,7 @@ const PROMOTION_DM_LABELS = new Set([
         if (Array.isArray(data.messages)) data.messages = data.messages.filter(message =>
           Number(message?.type) !== 47 || (!['广告', '廣告', '荐读', '粉丝头条'].includes(message.msg_card?.ad_tag?.text)
             && message.msg_card?.actionlog?.source !== 'ad'));
-        if (config.hideRewards && Array.isArray(data.messages)) data.messages = data.messages.filter(message => {
+        if (Array.isArray(data.messages)) data.messages = data.messages.filter(message => {
           const user = message?.msg_card?.title?.main_user;
           return String(user?.idstr ?? user?.id ?? '') !== '6336710565';
         });
@@ -292,10 +287,9 @@ const PROMOTION_DM_LABELS = new Set([
         }
         break;
       case 'refresh': {
-        const flags = ['p_ad_redPacket_enable'];
+        const flags = ['p_ad_redPacket_enable', 'p_feed_ai_vote_ios_enable',
+          'p_feed_ruibin_enable_ai_vote', 'p_vote_topic_guide_enable'];
         cleanPromotionExperiments(data.value);
-        if (config.hideVoteEntry) flags.push('p_feed_ai_vote_ios_enable',
-          'p_feed_ruibin_enable_ai_vote', 'p_vote_topic_guide_enable');
         for (const key of flags) {
           if (data.value?.[key] === true) data.value[key] = false;
           else if (data.value?.[key] === 'true') data.value[key] = 'false';
@@ -319,10 +313,8 @@ const PROMOTION_DM_LABELS = new Set([
         if (route !== 'adConfig') hideHomeTaskButton(data.feed_redpacket);
         if (route === 'activeAdConfig' && config.simpleMode && typeof data.groupscheme === 'string'
           && /^sinaweibo:\/\/cardlist\?(?:[^&#]*&)*containerid=[^&#]+/i.test(data.groupscheme)) delete data.groupscheme;
-        if (config.hideRewards) {
-          removeKeys(data, ['checkin_popup', 'video_redpacket', 'task_popup', 'ug_red_paper']);
-          disableFlag(data.video_config?.red_packet, 'enable');
-        }
+        removeKeys(data, ['checkin_popup', 'video_redpacket', 'task_popup', 'ug_red_paper']);
+        disableFlag(data.video_config?.red_packet, 'enable');
         if (config.hideFeedAiButton && isObject(data.ai_preload_config)) data.ai_preload_config = {};
         if (Array.isArray(data.floating_windows)) data.floating_windows = data.floating_windows.filter(window =>
           window?.type !== 'native' || !PROMOTION_FLOAT_TYPES.has(window.subtype));
@@ -501,13 +493,10 @@ const PROMOTION_DM_LABELS = new Set([
   }
   function cleanPromotionExperiments(value) {
     if (!isObject(value)) return;
-    const flags = [];
-    if (config.hideRewards) {
-      flags.push('p_feed_vip_like_anim_enable', 'p_feed_push_taskrewards_like_enable',
-        'p_feed_attitude_bar_show_reward_enable', 'p_feed_content_show_reward_guide_enable');
-      if (typeof value.p_push_layer_reward_enable === 'string') value.p_push_layer_reward_enable = '';
-      else disableFlag(value, 'p_push_layer_reward_enable');
-    }
+    const flags = ['p_feed_vip_like_anim_enable', 'p_feed_push_taskrewards_like_enable',
+      'p_feed_attitude_bar_show_reward_enable', 'p_feed_content_show_reward_guide_enable'];
+    if (typeof value.p_push_layer_reward_enable === 'string') value.p_push_layer_reward_enable = '';
+    else disableFlag(value, 'p_push_layer_reward_enable');
     if (config.hideFeedAiButton) flags.push('p_mm_half_ai_search_ios',
       'p_searchall_half_zhisou', 'p_enable_detail_dyna_btn_bar');
     for (const key of flags) {
@@ -569,18 +558,19 @@ const PROMOTION_DM_LABELS = new Set([
     if (isDetail && isDetailRecommendation(item)) return true;
     const post = item.data ?? item.status ?? item.mblog ?? item;
     if (isAd(post)) return true;
-    if (config.hideRecommendations && route === 'home' && item.category === 'group'
+    if (route === 'home' && item.category === 'group'
       && ['super_topic_recommend_card', 'recommend_video_card'].includes(item.trend_name)) return true;
     if (route === 'profile' && isProfilePromotion(item)) return true;
     // 必须移除卡片本身，仅删除 data.tip_msg 会留下背景、关闭按钮和占位高度。
     if (isDetail && item.category === 'detail' && item.type === 'comment_header_tip') return true;
-    // 详情正文与评论之间的原生广告卡（抓包为 card_type=222），不能按卡片类型整类删除。
+    // 详情正文与评论间的原生广告按明确标记过滤，不按卡型、标题或按钮文案删除。
     if (isDetail && item.category === 'card'
-      && [true, 1, '1'].includes(item.data?.is_ad_card)) return true;
+      && ([true, 1, '1'].includes(item.data?.is_ad_card)
+        || item.data?.actionlog?.source === 'ad')) return true;
     const detailType = item.data?.adType ?? item.adType;
     if (isDetail && (['广告', '廣告', '热推'].includes(detailType)
-      || (config.hideRecommendations && (['相关内容', '相关评论', '推荐', '推薦', '荐读'].includes(detailType)
-        || item.type === 'trend')) || [true, 1, '1'].includes(item.commentAdType)
+      || ['相关内容', '相关评论', '推荐', '推薦', '荐读'].includes(detailType)
+      || item.type === 'trend' || [true, 1, '1'].includes(item.commentAdType)
       || Number(item.data?.card_type) === 6
       || (config.hideFeedAiButton && isSearchAiCard(item) && [236, '236'].includes(item.data?.card_type)))) return true;
     if (isDiscovery || isSearch) {
@@ -597,16 +587,16 @@ const PROMOTION_DM_LABELS = new Set([
     const dataTitle = item.data?.title;
     const labels = [titleText, item.title, typeof dataTitle === 'string' ? dataTitle : dataTitle?.content,
       item.data?.desc, item.type];
-    return (config.hideRecommendations && labels.some(label => typeof label === 'string' && /推荐|荐读|recommend/i.test(label)))
-      || Number(item.data?.card_ad_style) === 1
-      || (Array.isArray(item.items) && item.items.some(isDetailRecommendation));
+    // 仅看当前节点标记；子卡递归过滤后再清空组，不能因一张广告丢掉普通兄弟卡。
+    return labels.some(label => typeof label === 'string' && /推荐|荐读|recommend/i.test(label))
+      || Number(item.data?.card_ad_style) === 1;
   }
   function isProfilePromotion(item) {
     // 不按“设置”文字匹配，保留微博本身及普通模块的设置按钮。
     if (item.itemId === 'weibo_local_settings_v3') return true;
     if (item.category === 'feed') return false;
-    if (config.hideRecommendations && item.category === 'cell' && item.type === 'title' && item.itemId === 'mine_attent_title') return true;
-    if (config.hideRecommendations && item.category === 'mine' && item.type === 'mineAttent' && /^100505_-_meattent_-_\d+$/.test(item.itemId)) return true;
+    if (item.category === 'cell' && item.type === 'title' && item.itemId === 'mine_attent_title') return true;
+    if (item.category === 'mine' && item.type === 'mineAttent' && /^100505_-_meattent_-_\d+$/.test(item.itemId)) return true;
     if (['profile_vip_entry', '100505_-_productcenter', '100505_-_promote', '100505_-_newusertask',
       '100505_-_vipkaitong', '100505_-_hongbao2022', '100505_-_adphoto'].includes(item.itemId)) return true;
     if (item.category === 'card' && Number(item.data?.card_type) === 236) return true;
@@ -678,12 +668,10 @@ const PROMOTION_DM_LABELS = new Set([
   function cleanDetail(data) {
     if (isObject(data.detailInfo?.extend)) {
       if (config.hideFeedAiButton) removeKeys(data.detailInfo.extend, ['ai_search_config', 'ask_zhisou']);
-      if (config.hideRewards) {
-        removeKeys(data.detailInfo.extend, ['reward_info', 'reward_scheme', 'reward_exhibition_type']);
-        disableFlag(data.detailInfo.extend.alchemy_params, 'ug_red_envelope');
-      }
+      removeKeys(data.detailInfo.extend, ['reward_info', 'reward_scheme', 'reward_exhibition_type']);
+      disableFlag(data.detailInfo.extend.alchemy_params, 'ug_red_envelope');
       delete data.detailInfo.extend.follow_data;
-      if (config.hideVoteEntry) delete data.detailInfo.extend.ai_vote_info;
+      delete data.detailInfo.extend.ai_vote_info;
     }
     const header = data.pageHeader?.data;
     if (!Array.isArray(header?.items)) return;
@@ -727,7 +715,9 @@ const PROMOTION_DM_LABELS = new Set([
           cleanContent(item);
         }
         if (hadBigDay && card.group.length === 0) continue;
-        if (route === 'profile' && hadItems && item.items.length === 0) continue;
+        // 详情广告分组下无剩余卡片时，连同标题及布局容器一起移除。
+        if (hadItems && item.items.length === 0
+          && (route === 'profile' || (isDetail && item.category === 'group'))) continue;
         kept.push(item);
       }
       node[key] = kept;
@@ -751,23 +741,15 @@ const PROMOTION_DM_LABELS = new Set([
       && /^vipcenter_(?:fhy_)?out_\d+_adsystem$/.test(post.vipView?.itemId)) delete post.vipView;
     for (const status of [post, post.retweeted_status]) {
       if (!isObject(status)) continue;
-      if (config.hideRewards) {
-        removeKeys(status, ['like_video_animation', 'action_button_icon_dic', 'reward_info',
-          'reward_scheme', 'reward_exhibition_type']);
-        disableFlag(status.alchemy_params, 'ug_red_envelope');
-        removeKeys(status.video_info, ['forward_redpacket_info', 'video_reward']);
-      }
-      if (config.simpleMode) {
-        removeKeys(status, ['pic_bg_new', 'pic_bg_type', 'pic_bg_scheme', 'pic_bg_biz',
-          'comment_bubble', 'comment_bullet_screens_message', 'vip_button', 'comment_badge']);
-        removeKeys(status.user, ['avatargj_id', 'avatar_extend_info', 'cardid', 'icons', 'mb_like_privilege']);
-      }
+      removeKeys(status, ['like_video_animation', 'action_button_icon_dic', 'reward_info',
+        'reward_scheme', 'reward_exhibition_type']);
+      disableFlag(status.alchemy_params, 'ug_red_envelope');
+      removeKeys(status.video_info, ['forward_redpacket_info', 'video_reward']);
+      // 界面精简不再修改评论气泡、角标或用户的会员装饰。
       if (config.hideFeedAiButton) removeKeys(status, ['ask_zhisou', 'ai_search_config']);
-    }
-    // 投票可以附着在正常微博及被转发原文上，只删除入口，不过滤整条微博。
-    if (config.hideVoteEntry) for (const status of [post, post.retweeted_status]) {
-      if (isObject(status?.extend_info)) delete status.extend_info.ai_vote_info;
-      disableFlag(status?.page_info?.media_info, 'vote_is_show');
+      // 投票可以附着在正常微博及被转发原文上，只删除入口，不过滤整条微博。
+      if (isObject(status.extend_info)) delete status.extend_info.ai_vote_info;
+      disableFlag(status.page_info?.media_info, 'vote_is_show');
     }
     if (route === 'home' || isDetail) {
       cleanPostAdTags(post);
