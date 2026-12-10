@@ -95,6 +95,59 @@ test('搜索只移除明确智搜菜单和卡，不删除正常搜索内容或�
   assert.deepEqual(response(search, input, off), input);
   assert.deepEqual(response(search, input, undefined, oldOff), input);
 });
+test('发现页头部与频道内的问智搜卡及空组移除，保留普通搜索与分页', () => {
+  const aiCards = [{ category: 'card', data: { card_type: 236 } },
+    { category: 'card', data: { cate_id: '647' } },
+    { category: 'card', data: { itemid: 'finder_ai_summary_1' } }];
+  const normal = { category: 'card', data: { card_type: 22, title: '普通热搜卡' } };
+  const post = { category: 'feed', data: { text: '我在讨论问智搜', user: { id: 1 }, card_type: 236 } };
+  const group = (...items) => ({ category: 'group', header: { title: '入口' }, items });
+  const block = { items: [...aiCards, group(...aiCards), group(...aiCards, normal), normal, post], moreInfo: { cursor: 'next' } };
+  const kept = { ...block, items: [group(normal), normal, post] };
+  for (const endpoint of ['search/finder', 'search/container_discover', 'search/container_timeline',
+    'cardlist', 'flowpage', '!/was/finder/searchbarchange']) {
+    const input = { ...block, header: { data: block },
+      channelInfo: { channels: [{ key: 'discover_channel', payload: block }, { key: 'future_channel' }] } };
+    const expected = { ...kept, header: { data: kept },
+      channelInfo: { channels: [{ key: 'discover_channel', payload: kept }, { key: 'future_channel' }] } };
+    const url = api(endpoint);
+    assert.deepEqual(response(url, input), expected);
+    assert.deepEqual(response(url, expected), expected);
+    assert.deepEqual(response(url, input, off), input);
+    assert.deepEqual(response(url, input, undefined, oldOff), input);
+    assert.deepEqual(response(url, input, { simpleMode: true }, oldOff), expected);
+  }
+});
+test('发现页搜索框问智搜样式按精简开关清理，保留普通配置与未知字段', () => {
+  const loadedInfo = { searchBarStyleInfo: { title: '问智搜', scheme: 'synthetic://ai' },
+    normal_search: { placeholder: '搜索微博' }, unknown: { searchBarStyleInfo: '保留未知容器' } };
+  const cleaned = { ...loadedInfo };
+  delete cleaned.searchBarStyleInfo;
+  const input = { loadedInfo, header: { data: { loadedInfo } },
+    channelInfo: { channels: [{ payload: { loadedInfo } }] } };
+  const expected = { loadedInfo: cleaned, header: { data: { loadedInfo: cleaned } },
+    channelInfo: { channels: [{ payload: { loadedInfo: cleaned } }] } };
+  for (const endpoint of ['search/finder', 'search/container_discover', 'search/container_timeline']) {
+    const url = api(endpoint);
+    assert.deepEqual(response(url, input), expected);
+    assert.deepEqual(response(url, input, off), input);
+    assert.deepEqual(response(url, input, undefined, oldOff), input);
+  }
+});
+test('发现页智搜只按结构标记过滤，正常正文用户卡和其他路由同型卡保留', () => {
+  const input = { loadedInfo: { searchBarStyleInfo: { title: '问智搜' } }, items: [
+    { category: 'card', data: { cate_id: 647, text: '正常正文' } },
+    { category: 'card', data: { card_type: 236, user: { id: 1 } } },
+    { category: 'card', data: { itemid: 'ai_summary_2', mblog: { text: '正常微博' } } },
+    { category: 'cell', data: { cate_id: '647', title: '正常单元格' } },
+    { category: 'card', data: { card_type: 22, title: '问智搜', itemid: 'not_ai_summaryx' } }
+  ] };
+  assert.deepEqual(response(api('search/finder'), input), { ...input, loadedInfo: {} });
+  const elsewhere = { items: [{ category: 'card', data: { card_type: 236 } }], loadedInfo: input.loadedInfo };
+  for (const endpoint of ['statuses/container_timeline', 'video/flow_stream', 'search/finder_extra']) {
+    assert.deepEqual(response(api(endpoint), elsewhere), elsewhere);
+  }
+});
 test('旧 AI 关闭仍有效，有效 simpleMode 显式覆盖且不影响消息精简', () => {
   const input = { ai_preload_config: { delay: 1 }, groupscheme: 'sinaweibo://cardlist?containerid=fixture' };
   assert.deepEqual(response(api('push/active'), input, undefined, oldOff), { ai_preload_config: input.ai_preload_config });
