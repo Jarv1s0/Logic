@@ -107,4 +107,14 @@ test('request仅simple_setting，response不注册设置写请求，邻居路径
   assert.deepEqual(rules.filter(r=>r.re.test(lite('simple_setting'))).map(r=>r.phase),['request']);
   for(const url of [lite('simple_setting_extra'),lite('icon_delete'), 'https://new.vip.weibo.cn/aj/appicon/save', 'https://new.vip.weibo.cn/aj/iconstyle/list_extra']) assert.equal(rules.some(r=>r.re.test(url)),false);
 });
+test('轻享c=weicoabroad完整保留关注推荐双页及原默认分组',()=>{
+  const data={defaultPageId:'homeHot',pageDatas:[{pageId:'homeFeed',categories:[{pageDatas:[{title:'全部关注'},{title:'最新微博'}]}]},{pageId:'homeHot',categories:[]}],next_cursor:8};
+  const base='https://api.weibo.cn/2/groups/allgroups/v2';
+  assert.deepEqual(run(base+'?c=weicoabroad',data).data,data);
+  assert.deepEqual(run(base+'?x=1&c=weicoabroad',data).data,data);
+  const main=run(base+'?c=iphone',data).data;
+  assert.equal(main.defaultPageId,'homeFeed');
+  assert.equal(main.pageDatas[0].categories[0].pageDatas[0].title,'最新微博');
+  assert.deepEqual(main.pageDatas.map(p=>p.pageId),['homeFeed','homeHot']);
+});
 console.log(`极简设置与图标：${count} 项全部通过`);

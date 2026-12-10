@@ -83,9 +83,10 @@ test('旧配置只读取基础净化键，绝不访问皮肤配置字段', () =>
     $done(value) { result = original(value.body); } });
   assert.deepEqual(result.value, { p_feed_home_auto_refresh_ea1: false, p_mm_half_ai_search_ios: false });
 });
-test('旧开屏 v1 不拦截且逐字透传，当前 v2 仍净化广告', () => {
+test('数字版本开屏 v1/v2 均净化广告', () => {
   const body = ' { "ads": [{ "id": 1 }], "config": 1 } ';
-  transparent('https://bootpreload.uve.weibo.com/v1/ad/preload?x=1', body);
+  routed('https://bootpreload.uve.weibo.com/v1/ad/preload?x=1');
+  assert.deepEqual(run('https://bootpreload.uve.weibo.com/v1/ad/preload', JSON.parse(body)).ads, []);
   routed('https://bootpreload.uve.weibo.com/v2/ad/preload?x=1');
   assert.deepEqual(run('https://bootpreload.uve.weibo.com/v2/ad/preload', JSON.parse(body)),
     { ads: [], config: 1, last_ad_show_interval: 86400 });

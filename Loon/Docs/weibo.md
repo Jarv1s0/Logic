@@ -73,11 +73,19 @@
   ```
 - `a=simple_setting` 在**请求阶段本地应答**：URL 解码 `content` 的逗号分隔 `id:value`，仅接受上述 ID 和严格的 `0/1`。合法重复 ID 末值生效，未提供的 ID 保留；任一非法项则整次拒绝。仅持久化返回 `true` 后回本地 HTTP 200 / `retcode=0`；缺参、编码错误或写失败返回本地 503 / 非零码，**不把设置发送给服务端，也不伪造写成功**。JS 另保留响应阶段兼容处理，但当前插件只为此 action 注册请求规则。
 - `open_app` 的首页推荐由 1 控制；趋势入口由 29/8/2/28/6/7 的 OR 控制；文娱 3、同城 9、消息趋势 35 控制对应已有协议展示字段；25 关闭时清空现有助手名称/URL数组。开启原生极简与更换图标入口，不改会员等级、到期时间、认证、计数、PDF 或原图下载权限。
-- `discover_all` 对应 `trends=33`、`native_topic=32`、`native_tl=5`。`trends` 对应 `user_footprint=29`、`banner=8`、`discover=2`、`profile_accessrecord=28`、`topics=6`、`native_content=7`，移除关闭项时同步过滤 `order`；33/3/9/36 全关闭才隐藏搜索块。横幅广告无论偏好均清理，未知模块、正常内容及分页保留。15 项均可保存和读回；未有独立字段证据的开关不凭空猜测协议。
+- `discover_all` 对应 `trends=33`、`native_topic=32`、`native_tl=5`。`trends` 对应 `user_footprint=29`、`banner=8`、`discover=2`、`profile_accessrecord=28`、`topics=6`、`native_content=7`，移除关闭项时同步过滤 `order`；33/3/9/36 全关闭才隐藏搜索块。横幅广告无论偏好均清理，未知模块、正常内容及分页保留。15 项均可保存和读回；**36（热搜分类）目前仅参与搜索块整体显隐的组合判定，尚未实现单独分类筛选**：已注册接口缺少明确分类列表/标题结构的真实样本，不猜测字段或扩大未知 action；因此不能宣称 15 项都有完整独立 UI 效果。
 - 轻享图标仅处理显式列举的 `appicon/iconstyle/icon/skin` 读取 action，且节点须有 `icon_id/icon_name`；沿 `card/cards/items/list/icons/data` 容器递归。图标节点为可选 `status=0`，清已有 `forbidden/need_vip/lock/is_lock` 并开放已有 `have`，不等同于设置条目的 `status="10"`。不遍历 `user/vip_info`，不伪造动作 retcode，不拦截 `icon_delete` 等写动作。动作名尚无本机真实 HAR 验证，不做上游的任意包含 icon/skin 宽匹配。
 - 主版只读接口：api/mapi 的 `/2/!/client/light_skin` 设置 `data.canUse=1`；`new.vip.weibo.cn/com` 的 `/aj/appicon/list` 修改现有 `cardType=2`，`/aj/iconstyle/list` 设置 `have=true`，`/littleskin/preview` 设置现有 `skin_info.status=1`。相邻路径不拦截，不改用户身份或客户端版本/下载地址。
 - 不恢复 `tabIconVersion/tabIconPath`，不恢复七个业务死路由及其旧分派。开屏的版本路径由下节说明。
-- 首页 `allgroups/v2` 保留完整 `homeFeed/homeHot`，不靠删推荐页实现隐藏，避免轻享版关注空白。
+- 首页 `allgroups/v2` 保留完整 `homeFeed/homeHot`，不靠删推荐页实现隐藏，避免轻享版关注空白；`c=weicoabroad` 时连默认分组和子分组排序也逐字保留，主版仍默认最新微博。
+
+## 双端开屏预下载订单
+
+- 精确处理 `bootpreload.uve.weibo.com/v<数字>/ad/preload`、`sdkapp.uve.weibo.com/interface/sdk/sdkad.php`、`wbapp.uve.weibo.com/preload/get_ad` 和 `/wbapplua/wbpullad.lua`，继续保留已有 `bootrealtime.../v3/ad/realtime`。数字版本含 v1 是最新开屏要求，不代表恢复旧业务死路由。
+- 清空存在且为数组的 `ads`、`ads.creatives`、`cached_ad.ads`；保留其他配置、缓存元信息、用户、正文、计数和分页。这里清的是响应携带的缓存广告订单，不承诺删除 App 已落盘的历史广告文件。
+- 保留已有间隔类型，并只将有效非负 `last_ad_show_interval/background_delay_display_time/lastAdShow_delay_display_time` 延长到至少 86400 秒，不缩短已有更长间隔。预下载识别到订单且缺少 `last_ad_show_interval` 时补入 86400，以维持既有行为。不修改定位权限和无关网络超时。
+- SDK 支持完整 JSON 对象，或严格的 `[空白]JSON对象[空白]OK[空白]` 包装；改写时保留包装前空白及完整尾部。不会从任意文本找花括号截取；JSONP、未知前后缀、多 JSON、非对象和解析失败逐字透传，处理仅结束一次。非 SDK 不接受 OK 包装。
+- 每条规则有结尾边界且使用对应主机；相邻路径、错误主机不拦截。现有 `*.weibo.cn, *.weibo.com` MITM 覆盖全部入口，不额外扩大 MITM。保留 QUIC 回退和正常业务直连。
 
 ## 验证
 
@@ -96,6 +104,7 @@ node Loon/Script/Weibo/tests/rewards.cjs
 node Loon/Script/Weibo/tests/single-runtime.cjs
 node Loon/Script/Weibo/tests/har-options.cjs
 node Loon/Script/Weibo/tests/lite-settings.cjs
+node Loon/Script/Weibo/tests/boot-orders.cjs
 # 可选：默认强净化在本地HAR上的正文、身份、计数、分页及幂等不变量
 node Loon/Script/Weibo/tests/har-default.cjs <本地HAR路径>
 # 可选：回放本地 HAR 中的详情广告、评论及资料头部领会员横幅
@@ -111,5 +120,7 @@ node Loon/Script/Weibo/tests/notice-profile.cjs <本地HAR路径>
 ```
 
 HAR 回放验证响应结构和正常内容保留；手机界面的实际隐藏效果需真机验证。旧 `cleanup.cjs` / `detail-profile.cjs` 的 HAR 分支显式关闭本次新增装饰与奖励处理，继续逐字检查原有目标；默认强净化另由 `har-default.cjs` 验证内容、身份、计数、分页及幂等不变量，具体新增字段由合成测试逐类断言。
+
+本轮验证：`tests/run.cjs` 全部 **11 套、170 项**通过，含新增轻享设置/图标 13 项及开屏订单/包装 11 项；所有 JS/CJS 语法检查与 `git diff --check` 通过。Loon 本地请求响应使用数值 `status:200`（与本仓库既有 Loon 请求应答形式一致），仍需真机确认当前客户端页面反馈。
 
 本轮新增功能使用纯虚构数据验证，不读取或提交个人 HAR、Cookie、token。广告/正文/身份/计数/分页不变量及合成 HAR 可选分支保留。真机原生极简页面、图标接口 action 名、服务端校验及实验变化仍需设备验证；本地展示开放不承诺服务端授权或会员权益。上游无明确许可证，仅依据接口行为独立实现，未复制代码表达。

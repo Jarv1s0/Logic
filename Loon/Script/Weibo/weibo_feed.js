@@ -49,7 +49,9 @@ const BUSINESS_ROUTES = Object.freeze({
 const BOOT_ROUTES = Object.freeze({
   'bootpreload.uve.weibo.com/v2/ad/preload': 'boot',
   'bootrealtime.uve.weibo.com/v3/ad/realtime': 'boot',
-  'wbapp.uve.weibo.com/wbapplua/wbpullad.lua': 'boot'
+  'wbapp.uve.weibo.com/wbapplua/wbpullad.lua': 'boot',
+  'wbapp.uve.weibo.com/preload/get_ad': 'boot',
+  'sdkapp.uve.weibo.com/interface/sdk/sdkad.php': 'sdkBoot'
 });
 // 独立于 mainConfig；仅此 15 项可由客户端原生极简页面写入。
 const LITE_SETTINGS_KEY = 'Logic.Weibo.LiteSimple.v1';
@@ -113,12 +115,18 @@ const PROMOTION_FLOAT_TYPES = new Set([
   const isDiscovery = route === 'discovery';
   try {
     if (route && typeof body === 'string') {
-      const data = JSON.parse(body);
+      // SDK 只接受完整 JSON 或完整 JSON 后的 OK 标记；不搜索任意花括号截取。
+      let json = body, prefix = '', suffix = '';
+      if (route === 'sdkBoot') {
+        const wrapped = /^(\s*)(\{[\s\S]*\})(\s*OK\s*)$/.exec(body);
+        if (wrapped) { prefix = wrapped[1]; json = wrapped[2]; suffix = wrapped[3]; }
+      }
+      const data = JSON.parse(json);
       if (isObject(data)) {
         const before = JSON.stringify(data);
         const result = processResponse(data) || data;
         const after = JSON.stringify(result);
-        if (after !== before) body = after;
+        if (after !== before) body = prefix + after + suffix;
       }
     }
   } catch (_) {
@@ -178,6 +186,7 @@ const PROMOTION_FLOAT_TYPES = new Set([
     }
     if (host === 'm.weibo.cn' && path === '/c/mecard/cardv3') return 'meCards';
     if (host === 'm.weibo.cn' && path === '/c/checkin/ug/v2/signin/signin') return 'taskCenter';
+    if (host === 'bootpreload.uve.weibo.com' && /^\/v\d+\/ad\/preload$/.test(path)) return 'boot';
     return BOOT_ROUTES[host + path] || null;
   }
   function processResponse(data) {
@@ -288,11 +297,20 @@ const PROMOTION_FLOAT_TYPES = new Set([
         disableFlag(ads.intercept_ad, 'switch');
         break;
       }
-      case 'boot':
-        if (Array.isArray(data.ads)) data.ads = [];
-        if (Array.isArray(data.cached_ad?.ads)) data.cached_ad.ads = [];
-        if (Array.isArray(data.ads) && /\/ad\/preload(?:[?#]|$)/i.test($request.url)) data.last_ad_show_interval = 86400;
+      case 'sdkBoot': case 'boot': {
+        let hasOrders = false;
+        if (Array.isArray(data.ads)) { data.ads = []; hasOrders = true; }
+        if (Array.isArray(data.ads?.creatives)) { data.ads.creatives = []; hasOrders = true; }
+        if (Array.isArray(data.cached_ad?.ads)) { data.cached_ad.ads = []; hasOrders = true; }
+        if (hasOrders && !Object.hasOwnProperty.call(data, 'last_ad_show_interval')
+          && /\/ad\/preload(?:[?#]|$)/i.test($request.url)) data.last_ad_show_interval = 86400;
+        // 仅已有合法间隔字段按原类型延长，不创造位置权限或其他开关。
+        for (const key of ['last_ad_show_interval', 'background_delay_display_time', 'lastAdShow_delay_display_time']) {
+          if (typeof data[key] === 'number' && Number.isFinite(data[key]) && data[key] >= 0) data[key] = Math.max(data[key], 86400);
+          else if (typeof data[key] === 'string' && /^\d+$/.test(data[key])) data[key] = String(Math.max(Number(data[key]), 86400));
+        }
         break;
+      }
       case 'groups': preferLatestGroup(data); break;
       case 'checkin': disableFlag(data, 'show'); break;
       case 'live':
@@ -698,6 +716,8 @@ const PROMOTION_FLOAT_TYPES = new Set([
     if (Array.isArray(card.card_group)) card.card_group = card.card_group.filter(entry => entry?.ad_marked !== true && !entry?.promotion);
   }
   function preferLatestGroup(data) {
+    // 轻享版共用此业务入口；默认分组及双页结构交由客户端原生偏好控制。
+    if (queryValue($request.url, 'c') === 'weicoabroad') return;
     if (!Array.isArray(data.pageDatas)) return;
     const home = data.pageDatas.find(page => page?.pageId === 'homeFeed' || page?.pageDataType === 'homeFeed');
     if (!Array.isArray(home?.categories)) return;
