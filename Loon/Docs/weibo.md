@@ -1,6 +1,6 @@
 # 微博响应净化
 
-[插件](../weibo.lpx) 只有一个配置文件，全部响应（官方主版与轻享版）都由唯一运行 JS [weibo_feed.js](../Script/Weibo/weibo_feed.js) 处理。测试保留在独立的 `tests/` 目录，不属于运行依赖；无需安装其他微博脚本。
+[插件](../weibo.lpx) 只有一个配置文件，全部响应（官方主版与轻享版）都由唯一运行 JS [weibo.js](../Script/Weibo/weibo.js) 处理。测试保留在独立的 `tests/` 目录，不属于运行依赖；无需安装其他微博脚本。
 
 ## 功能
 
@@ -93,7 +93,7 @@
 # 推荐：全部离线回归与所有 JS/CJS 语法检查（含合成 HAR）
 node Loon/Script/Weibo/tests/run.cjs
 # 也可逐套运行
-node --check Loon/Script/Weibo/weibo_feed.js
+node --check Loon/Script/Weibo/weibo.js
 node Loon/Script/Weibo/tests/regression.cjs
 node Loon/Script/Weibo/tests/feed.cjs
 node Loon/Script/Weibo/tests/cleanup.cjs

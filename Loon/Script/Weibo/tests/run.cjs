@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const cp = require('node:child_process');
 const root = path.join(__dirname, '..');
-const checks = [path.join(root, 'weibo_feed.js'), ...fs.readdirSync(__dirname)
+const checks = [path.join(root, 'weibo.js'), ...fs.readdirSync(__dirname)
   .filter(name => name.endsWith('.cjs')).map(name => path.join(__dirname, name))];
 function execute(args) {
   const result = cp.spawnSync(process.execPath, args, { stdio: 'inherit' });

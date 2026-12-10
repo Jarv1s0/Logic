@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../weibo_feed.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../weibo.js'), 'utf8');
 let tests = 0;
 function test(name, fn) { fn(); tests++; console.log(`通过：${name}`); }
 function run(endpoint, input, args = {}) {

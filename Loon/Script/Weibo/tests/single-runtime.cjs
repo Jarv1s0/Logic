@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const root = path.join(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'weibo_feed.js'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'weibo.js'), 'utf8');
 const plugin = fs.readFileSync(path.join(root, '../../weibo.lpx'), 'utf8');
 const rules = [...plugin.matchAll(/response if \$\{url\} ~= \/(.+?)\/([a-z]*) then script\("([^"]+)"\)/g)]
   .map(m => ({ re: new RegExp(m[1], m[2]), url: m[3] }));
@@ -29,17 +29,17 @@ function run(url, input, stored = null, argument, raw = false) {
 function routed(url) {
   const matches = rules.filter(rule => rule.re.test(url));
   assert.equal(matches.length, 1, url);
-  assert.equal(new URL(matches[0].url).pathname.split('/').pop(), 'weibo_feed.js');
+  assert.equal(new URL(matches[0].url).pathname.split('/').pop(), 'weibo.js');
 }
 function transparent(url, body, stored = null, argument) {
   assert.equal(rules.some(rule => rule.re.test(url)), false, '不应拦截：' + url);
   assert.equal(run(url, body, stored, argument, true), body, '必须逐字透传：' + url);
 }
 test('运行目录只有一个 JS，全部响应规则共用带缓存标识 URL', () => {
-  assert.deepEqual(fs.readdirSync(root).filter(name => name.endsWith('.js')), ['weibo_feed.js']);
+  assert.deepEqual(fs.readdirSync(root).filter(name => name.endsWith('.js')), ['weibo.js']);
   assert.equal(rules.length, 8);
   assert.equal(new Set(rules.map(rule => rule.url)).size, 1);
-  assert.match(rules[0].url, /\/weibo_feed\.js\?v=\d+$/);
+  assert.match(rules[0].url, /\/weibo\.js\?v=\d+$/);
   assert.doesNotMatch(source, /new Env|\beval\(|\brequire\(|\$httpClient|\$task|\$prefs/);
   assert.doesNotMatch(source, /tabSkin|skinPreview|appIcons|tabIconVersion|tabIconPath|storedConfig|legacyVideo|legacyHome|legacyTopic|cleanInternational/);
 });

@@ -6,10 +6,10 @@ const path = require('node:path');
 const vm = require('node:vm');
 const harPath = process.argv[2];
 assert.ok(harPath, '需提供本地HAR路径');
-const source = fs.readFileSync(path.join(__dirname, '../weibo_feed.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../weibo.js'), 'utf8');
 const plugin = fs.readFileSync(path.join(__dirname, '../../../weibo.lpx'), 'utf8');
 const rules = [...plugin.matchAll(/response if \$\{url\} ~= \/(.+?)\/([a-z]*) then script\("([^\"]+)"\)/g)]
-  .filter(m => m[3].includes('/weibo_feed.js?')).map(m => new RegExp(m[1], m[2]));
+  .filter(m => m[3].includes('/weibo.js?')).map(m => new RegExp(m[1], m[2]));
 function run(url, input) {
   let calls = 0, output;
   vm.runInNewContext(source, {

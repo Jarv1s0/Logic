@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const root = path.join(__dirname, '..');
-const source = fs.readFileSync(path.join(root, 'weibo_feed.js'), 'utf8');
+const source = fs.readFileSync(path.join(root, 'weibo.js'), 'utf8');
 const plugin = fs.readFileSync(path.join(root, '../../weibo.lpx'), 'utf8');
 const scripts = [...plugin.matchAll(/response if \$\{url\} ~= \/(.+?)\/([a-z]*) then script\("([^"]+)"\)/g)]
   .map(m => ({ re: new RegExp(m[1], m[2]), file: path.basename(new URL(m[3]).pathname) }));
@@ -35,12 +35,12 @@ assert.equal(/^\[Rewrite\]$/m.test(plugin), false, '不能保留旧请求拒绝�
 assert.equal(/^(?:DOMAIN|DOMAIN-SUFFIX),[^,]+,REJECT/m.test(plugin), false, '不得整域名拒绝正常业务');
 assert.equal(requests.length, 1, '只允许极简设置本地保存请求');
 assert.ok(requests[0].test('https://weibointl.api.weibo.cn/portal.php?a=simple_setting'));
-assert.equal(scripts.every(rule => rule.file === 'weibo_feed.js'), true,
+assert.equal(scripts.every(rule => rule.file === 'weibo.js'), true,
   '业务接口不能再调用旧 main、ads 或 launch 处理器');
 function routed(url) {
   const matches = scripts.filter(rule => rule.re.test(url));
   assert.equal(matches.length, 1, '每个目标请求只能命中一个响应脚本');
-  assert.equal(matches[0].file, 'weibo_feed.js', '目标请求必须进入本地处理器');
+  assert.equal(matches[0].file, 'weibo.js', '目标请求必须进入本地处理器');
   assert.equal([...requests, ...urlRules].some(re => re.test(url)), false, '目标请求不能先被旧拒绝规则截断');
 }
 for (const endpoint of endpoints) {
@@ -49,17 +49,17 @@ for (const endpoint of endpoints) {
     for (const suffix of ['', '?networktype=5g', '#response']) {
       routed(`https://${host}/2/${endpoint}${suffix}`);
     }
-    assert.equal(scripts.some(rule => rule.file === 'weibo_feed.js' && rule.re.test(url.replace('?', '_normal?'))), false);
+    assert.equal(scripts.some(rule => rule.file === 'weibo.js' && rule.re.test(url.replace('?', '_normal?'))), false);
   }
 }
 for (const route of routes.filter(route => route.host !== 'api.weibo.cn')) {
   routed(`https://${route.host}${route.path}?test=1`);
-  assert.equal(scripts.some(rule => rule.file === 'weibo_feed.js'
+  assert.equal(scripts.some(rule => rule.file === 'weibo.js'
     && rule.re.test(`https://${route.host}${route.path}_normal?test=1`)), false);
 }
 for (const endpoint of ['client/interrupt',
   'statuses/container_timeline_topic', 'statuses/container_timeline_topicpage']) {
-  assert.equal(scripts.some(rule => rule.file === 'weibo_feed.js' && rule.re.test(`https://api.weibo.cn/2/${endpoint}?x=1`)), false);
+  assert.equal(scripts.some(rule => rule.file === 'weibo.js' && rule.re.test(`https://api.weibo.cn/2/${endpoint}?x=1`)), false);
 }
 assert.equal(scripts.some(rule => rule.re.test('https://api.weibo.cn/2/client/interrupt?test=1')), false,
   '启动配置必须透传，不硬改默认频道');
