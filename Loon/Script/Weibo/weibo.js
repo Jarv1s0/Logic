@@ -554,7 +554,7 @@ const PROMOTION_DM_LABELS = new Set([
   }
   function removeItem(item) {
     if (!isObject(item)) return false;
-    if (route === 'searchResults' && config.hideFeedAiButton && isSearchAiCard(item)) return true;
+    if ((isDiscovery || isSearch) && config.hideFeedAiButton && isSearchAiCard(item)) return true;
     if (isDetail && isDetailRecommendation(item)) return true;
     const post = item.data ?? item.status ?? item.mblog ?? item;
     if (isAd(post)) return true;
@@ -696,6 +696,8 @@ const PROMOTION_DM_LABELS = new Set([
     if ((isDiscovery || isSearch) && isObject(node.loadedInfo)) {
       delete node.loadedInfo.searchBarContent;
       delete node.loadedInfo.headerBack;
+      // 发现页头部可单独下发搜索框「问智搜」样式，不能只过滤搜索结果卡。
+      if (config.hideFeedAiButton) delete node.loadedInfo.searchBarStyleInfo;
     }
     for (const key of ['items', 'statuses', 'cards', 'card_group', 'datas', 'reposts', 'hot_reposts', 'comments', 'hot_comments']) {
       if (!Array.isArray(node[key])) continue;
@@ -715,9 +717,10 @@ const PROMOTION_DM_LABELS = new Set([
           cleanContent(item);
         }
         if (hadBigDay && card.group.length === 0) continue;
-        // 详情广告分组下无剩余卡片时，连同标题及布局容器一起移除。
+        // 广告或智搜过滤后空组连同标题移除，混合组仍保留普通卡。
         if (hadItems && item.items.length === 0
-          && (route === 'profile' || (isDetail && item.category === 'group'))) continue;
+          && (route === 'profile' || (isDetail && item.category === 'group')
+            || ((isDiscovery || isSearch) && config.hideFeedAiButton && item.category === 'group'))) continue;
         kept.push(item);
       }
       node[key] = kept;
