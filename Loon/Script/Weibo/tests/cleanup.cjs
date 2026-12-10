@@ -7,8 +7,8 @@ const vm = require('node:vm');
 const cp = require('node:child_process');
 const [harPath, baseline] = process.argv.slice(2);
 const source = baseline
-  ? cp.execFileSync('git', ['show', `${baseline}:Loon/Script/Weibo/weibo_feed.js`], { encoding: 'utf8' })
-  : fs.readFileSync(path.join(__dirname, '..', 'weibo_feed.js'), 'utf8');
+  ? cp.execFileSync('git', ['show', `${baseline}:Loon/Script/Weibo/weibo.js`], { encoding: 'utf8' })
+  : fs.readFileSync(path.join(__dirname, '..', 'weibo.js'), 'utf8');
 let failures = 0;
 function test(name, fn) {
   try { fn(); console.log('通过：' + name); }

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-const source = fs.readFileSync(path.join(__dirname, '../weibo_feed.js'), 'utf8');
+const source = fs.readFileSync(path.join(__dirname, '../weibo.js'), 'utf8');
 const plugin = fs.readFileSync(path.join(__dirname, '../../../weibo.lpx'), 'utf8');
 const rules = [...plugin.matchAll(/response if \$\{url\} ~= \/(.+?)\/([a-z]*) then script\("([^"]+)"\)/g)].map(m=>({re:new RegExp(m[1],m[2]),script:m[3]}));
 const urls = [1,2,12].map(v=>'https://bootpreload.uve.weibo.com/v'+v+'/ad/preload').concat([
@@ -22,7 +22,7 @@ function run(url,input){
 function json(url,input){return JSON.parse(run(url,input));}
 test('所有数字版本和双端订单接口均只命中唯一脚本',()=>{
   for(const url of urls)for(const suffix of ['','?x=1','#result']){
-    const hits=rules.filter(r=>r.re.test(url+suffix));assert.equal(hits.length,1);assert.match(hits[0].script,/weibo_feed\.js\?v=\d+$/);
+    const hits=rules.filter(r=>r.re.test(url+suffix));assert.equal(hits.length,1);assert.match(hits[0].script,/weibo\.js\?v=\d+$/);
   }
   assert.equal(new Set(rules.map(r=>r.script)).size,1);
 });
