@@ -565,7 +565,7 @@ const PROMOTION_DM_LABELS = new Set([
     // 必须移除卡片本身，仅删除 data.tip_msg 会留下背景、关闭按钮和占位高度。
     if (isDetail && item.category === 'detail' && item.type === 'comment_header_tip') return true;
     // 详情正文与评论间的原生广告按明确标记过滤，不按卡型、标题或按钮文案删除。
-    if (isDetail && item.category === 'card'
+    if (isDetail && (item.category === 'card' || item.category === 'wboxcard')
       && ([true, 1, '1'].includes(item.data?.is_ad_card)
         || item.data?.actionlog?.source === 'ad')) return true;
     const detailType = item.data?.adType ?? item.adType;

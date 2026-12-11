@@ -43,21 +43,28 @@ test('目标接口由插件响应规则覆盖，且不匹配相邻接口', () =>
 for (const endpoint of detailRoutes) test(endpoint + ' 只删明确广告卡，保留普通同型卡和评论分页', () => {
   const normalCard = { category: 'card', data: { card_type: 222, is_ad_card: 0, desc: '普通卡片' } };
   const unknownCard = { category: 'card', data: { card_type: 222, is_ad_card: 'unknown' } };
-  const comment = { category: 'comment', data: { text: '正常评论', is_ad_card: 1 } };
+  const normalWbox = { category: 'wboxcard', data: { card_type: 236, is_ad_card: 0,
+    wboxParam: { cardData: { card_type: 244, title: '普通小程序卡' } } } };
+  const comment = { category: 'comment', data: { text: '正常评论', is_ad_card: 1,
+    comment_bubble: { style: 'synthetic' }, user: { icons: [{ name: 'synthetic' }] } } };
+  const kept = [{ category: 'detail', type: 'status' }, normalCard, unknownCard, normalWbox];
+  const promotional = [true, 1, '1'].flatMap(is_ad_card => [
+    { category: 'card', data: { card_type: 222, is_ad_card } },
+    { category: 'wboxcard', data: { ...normalWbox.data, is_ad_card,
+      wboxParam: { cardData: { card_type: 244, is_ad_card, ad_video: {} } } } }
+  ]);
   const input = {
-    pageHeader: { data: { pageData: { cursor: 'next' }, items: [
-      { category: 'detail', type: 'status' }, normalCard, unknownCard,
-      ...[true, 1, '1'].map(is_ad_card => ({ category: 'card', data: { card_type: 222, is_ad_card,
-        promotion: { monitor_url: [{ wb_real_expo: 'https://example.invalid/ad' }] } } }))
-    ] } },
+    pageHeader: { data: { pageData: { cursor: 'next' }, items: [...kept, ...promotional] } },
     items: [comment], detailInfo: { status: { text: '正文谈论基金与领会员', user: { vip: true } } },
     moreInfo: { max_id: 'next' }, total_number: 1
   };
   const expected = structuredClone(input);
-  expected.pageHeader.data.items = input.pageHeader.data.items.slice(0, 3);
-  const output = replay(endpoint, input);
-  assert.deepEqual(output, expected);
-  assert.deepEqual(replay(endpoint, output), output);
+  expected.pageHeader.data.items = kept;
+  for (const argument of [undefined, { simpleMode: false }]) {
+    const output = replay(endpoint, input, argument);
+    assert.deepEqual(output, expected);
+    assert.deepEqual(replay(endpoint, output, argument), output);
+  }
 });
 test('详情品牌专区整组移除；混合分组只删广告、保留同型普通卡和布局', () => {
   const title = { category: 'cell', type: 'title', title: { content: '某品牌专区' } };
@@ -110,8 +117,8 @@ test('非资料头部的同名 vipView 及未知路由保持原样', () => {
 if (harPath) test('真实 HAR：移除带广告标记的详情卡和会员横幅，保留评论、正文及分页', () => {
   const har = JSON.parse(fs.readFileSync(harPath, 'utf8').replace(/^\uFEFF/, ''));
   let ads = 0, groups = 0, banners = 0, comments = 0;
-  const isAdCard = item => item?.category === 'card' && ([true, 1, '1'].includes(item.data?.is_ad_card)
-    || item.data?.actionlog?.source === 'ad');
+  const isAdCard = item => ['card', 'wboxcard'].includes(item?.category)
+    && ([true, 1, '1'].includes(item.data?.is_ad_card) || item.data?.actionlog?.source === 'ad');
   const isAdGroup = item => item?.category === 'group' && Array.isArray(item.items)
     && item.items.length > 0 && item.items.every(child => isAdCard(child) || isAdGroup(child));
   for (const entry of har.log.entries) {
@@ -136,7 +143,7 @@ if (harPath) test('真实 HAR：移除带广告标记的详情卡和会员横幅
       const before = input.pageHeader?.data?.items || [];
       const after = output.pageHeader?.data?.items || [];
       for (const target of before.filter(isAdCard)) {
-        assert.equal(after.some(item => item?.category === 'card' && item.data?.itemid === target.data.itemid), false);
+        assert.equal(after.some(item => item?.category === target.category && item.data?.itemid === target.data.itemid), false);
         ads++;
       }
       for (const target of before.filter(isAdGroup)) {
