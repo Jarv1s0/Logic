@@ -30,6 +30,7 @@ const BUSINESS_ROUTES = Object.freeze({
   '/2/search/container_timeline': 'discovery',
   '/2/search/container_discover': 'discovery',
   '/2/!/was/finder/searchbarchange': 'search',
+  '/2/!/mi/api/sap': 'searchEgg',
   '/2/cardlist': 'search',
   '/2/flowpage': 'search',
   '/2/searchall': 'searchResults',
@@ -228,6 +229,13 @@ const PROMOTION_DM_LABELS = new Set([
         if (isDetail) cleanDetail(data);
         if (config.hideFeedAiButton && route === 'detailPage') cleanDetailAi(data);
         if (config.hideFeedAiButton && route === 'searchResults') cleanSearchAiMenu(data);
+        break;
+      case 'searchEgg':
+        if (Array.isArray(data.data)) data.data = data.data.filter(entry => {
+          const monitor = entry?.promotion?.monitor_url;
+          // 实际广告条目即使没有监测 URL，也会下发 promotion.monitor_url 空对象。
+          return !isObject(monitor) && !Array.isArray(monitor);
+        });
         break;
       case 'halfComment':
         if (config.hideFeedAiButton) cleanDetailAi(data);
@@ -575,11 +583,33 @@ const PROMOTION_DM_LABELS = new Set([
       || Number(item.data?.card_type) === 6
       || (config.hideFeedAiButton && isSearchAiCard(item) && [236, '236'].includes(item.data?.card_type)))) return true;
     if (isDiscovery || isSearch) {
-      if ([118, 247].includes(Number(post?.card_type))) return true;
+      if (isCommercialFinderRow(item) || [118, 247].includes(Number(post?.card_type))) return true;
       if (config.hideFeedAiButton && Number(post?.card_type) === 22 && typeof post.scheme === 'string'
         && /^sinaweibo:\/\/messagelist\?(?:[^&#]*&)*send_from=trending_discover_zhisou(?:[&#]|$)/.test(post.scheme)) return true;
     }
     return false;
+  }
+  function isCommercialFinderRow(item) {
+    if (item.category && item.category !== 'card') return false;
+    const card = isObject(item.data) ? item.data : item;
+    // 普通频道也使用 19 型。仅处理发现横排的明确槽位、广告标记或商业图背景。
+    if (Number(card.card_type) !== 19 || (card.itemid ?? item.itemId) !== 'finder_channel') return false;
+    const slot = card.posid;
+    const background = item.style?.background?.imgUrl;
+    return (typeof slot === 'string' && slot.trim() !== '' && slot.trim() !== '0')
+      || (Number.isSafeInteger(slot) && slot > 0)
+      || card.is_ads === true || card.actionlog?.source === 'ad' || card.promotion?.type === 'ad'
+      || isCommercialArtwork(background)
+      || (Array.isArray(card.group) && card.group.length > 0 && card.group.every(isCommercialFinderIcon));
+  }
+  function isCommercialArtwork(url) {
+    return typeof url === 'string' && /(?:\/(?:bigday|ads)\/|\/[^/?#]*bigday[^/?#]*\.(?:png|jpe?g|webp|gif)(?:[?#]|$))/i.test(url);
+  }
+  function isCommercialFinderIcon(icon) {
+    return icon?.is_ads === true || icon?.promotion?.type === 'ad' || icon?.actionlog?.source === 'ad'
+      || isCommercialArtwork(icon?.pic)
+      || [icon?.itemid, icon?.action_log?.ext].some(value => typeof value === 'string'
+        && /(?:^|[&|])adid[=:][^&|\s]+/.test(value));
   }
   function isDetailRecommendation(item) {
     if (!isObject(item)) return false;
@@ -666,7 +696,17 @@ const PROMOTION_DM_LABELS = new Set([
     return [236, '236'].includes(data.card_type) || [647, '647'].includes(data.cate_id ?? item.cate_id)
       || (typeof id === 'string' && /(?:^|[-_])ai_summary(?:[-_]|$)/.test(id));
   }
+  function cleanDetailShareRewards(data) {
+    // 只清空两处已知分享载荷的红包弹窗字段，保留分享信息和原有字段结构。
+    for (const share of [data.detailInfo?.extend?.sharecontent, data.loadedInfo?.serviceMap?.shareData]) {
+      if (!isObject(share)) continue;
+      for (const key of ['rp_alert_scheme', 'rp_share_tip', 'rp_passcode']) {
+        if (Object.prototype.hasOwnProperty.call(share, key)) share[key] = '';
+      }
+    }
+  }
   function cleanDetail(data) {
+    cleanDetailShareRewards(data);
     if (isObject(data.detailInfo?.extend)) {
       if (config.hideFeedAiButton) removeKeys(data.detailInfo.extend, ['ai_search_config', 'ask_zhisou']);
       removeKeys(data.detailInfo.extend, ['reward_info', 'reward_scheme', 'reward_exhibition_type']);
@@ -726,6 +766,7 @@ const PROMOTION_DM_LABELS = new Set([
           const post = item.data ?? item.status ?? item.mblog ?? item;
           if (isObject(post)) {
             cleanPostPromotions(post);
+            if (isDiscovery || isSearch) cleanSearchCard(post, item.itemId);
             if (route === 'home') cleanHomePictures(post);
           }
           cleanContent(item);
@@ -734,7 +775,7 @@ const PROMOTION_DM_LABELS = new Set([
         // 广告或智搜过滤后空组连同标题移除，混合组仍保留普通卡。
         if (hadItems && item.items.length === 0
           && (route === 'profile' || (isDetail && item.category === 'group')
-            || ((isDiscovery || isSearch) && config.hideFeedAiButton && item.category === 'group'))) continue;
+            || ((isDiscovery || isSearch) && item.category === 'group'))) continue;
         kept.push(item);
       }
       node[key] = kept;
@@ -785,10 +826,12 @@ const PROMOTION_DM_LABELS = new Set([
   function cleanPostAdTags(post) {
     if (Array.isArray(post?.tag_struct)) post.tag_struct = post.tag_struct.filter(tag => tag?.otype !== 'adFeedDarwinTag');
   }
-  function cleanSearchCard(card) {
+  function cleanSearchCard(card, wrapperId) {
     const type = Number(card.card_type);
-    if (type === 19 && Array.isArray(card.group)) card.group = card.group.filter(entry =>
-      ![entry?.itemid, entry?.action_log?.ext].some(value => typeof value === 'string' && /(?:^|[&|])adid[=:]bigday_[^&|]+/.test(value)));
+    if (type === 19 && Array.isArray(card.group)) card.group = card.group.filter(entry => {
+      if ((card.itemid ?? wrapperId) === 'finder_channel' && isCommercialFinderIcon(entry)) return false;
+      return ![entry?.itemid, entry?.action_log?.ext].some(value => typeof value === 'string' && /(?:^|[&|])adid[=:]bigday_[^&|]+/.test(value));
+    });
     if (type === 17) cleanHotSearch(card);
     else if (type === 235 && Array.isArray(card.channel_list)) card.channel_list.forEach(cleanHotSearch);
     if (Array.isArray(card.card_group)) card.card_group = card.card_group.filter(entry => entry?.ad_marked !== true && !entry?.promotion);

@@ -50,6 +50,14 @@
 - 发现页顶部「问智搜」沿用同一界面精简开关：递归清理头部和频道负载中已识别的 AI 卡（`card_type=236`、`cate_id=647`、`ai_summary` 标识），移除清空后的分组标题；清理 `loadedInfo.searchBarStyleInfo` 搜索框样式配置。保留正常搜索框、热搜、帖子、用户卡、未知频道及分页；不按「问智搜」文字过滤正文。已对照参考插件的发现页处理字段，未复制代码。现有新 HAR 已包含两份发现页响应：标题为 `category=cell/type=picCard`，左图 `20261203_band_ai_title_v5.png` 已绘入彩色图标，右图为 `20261106_finder_new_click.png`，点击路由 `send_from=trending_discover_zhisou`。三项标记同时符合才移除整行标题，图片、智搜点击区域及占位一并删除，不再生成纯文字「微博热搜」；不更改热搜双列布局、普通热搜及其标记，原有推广热搜仍按原规则清理。两份真实响应回放通过，实际显示待真机确认。
 - `ai.s.weibo.com/api/chat/pm/preload.json` 仅在 AI 净化开启时按已观察的成功包装本地应答（HTTP 200，`status: 200`、`msg: "success"`、空 `data`），无需转发专用预载。关闭时原请求透传；其他 AI 聊天路径及普通私信不注册请求规则。既有 `ai_may_be_ask_show/generate` 仍在响应阶段处理，仅改写成功回包的对象负载。
 
+## 2026-12-16 推广净化补充
+
+- 参考上游 v28 行为独立实现，未转载脚本。商业圆形图标横排仅处理 `card_type=19`、`finder_channel` 且有广告槽位、广告标记或商业背景的结构；混合横排仅删除带广告标记的图标，普通 19 型模块、`finder_more_channel` 和「我」页宫格保留。商业横排的新结构由合成数据覆盖，现有真实 HAR 验证了更多频道不变。
+- 精确响应接口 `/2/!/mi/api/sap` 仅删除带 `promotion.monitor_url` 对象/数组的广告条目，保留正常彩蛋、未知结构及 `requestInterval`。本地 HAR 验证 1 份响应清掉 3 个广告条目。未整域封禁 `brandvideo.biz.weibo.com`，也不拦其他视频内容。
+- 详情响应只清空已有 `detailInfo.extend.sharecontent`、`loadedInfo.serviceMap.shareData` 中的 `rp_alert_scheme`、`rp_share_tip`、`rp_passcode`；普通分享、正文、评论及会员装饰保留。不会通过这些字段推断或删除评论。
+- 不封任务中心、签到写入和推送长连接，不伪造会员状态，不修改灰度版本号；保留两项无说明开关。上述推广过滤不依赖界面精简开关。
+- 本轮 14 套、197 项回归通过；实际 iOS 页面、广告规则变更及缓存效果仍需真机确认。私人 HAR 仅本地内存回放，不提交数据或凭据。
+
 ## 来源与许可证
 
 2026-12-10 只读审阅了 [Hey-sayiwanna/Surge-Modules](https://github.com/Hey-sayiwanna/Surge-Modules) 的 [WeiboPure.plugin](https://github.com/Hey-sayiwanna/Surge-Modules/blob/main/WeiboPure.plugin) 和 [WeiboPure.v23.js](https://github.com/Hey-sayiwanna/Surge-Modules/blob/main/Weibo/WeiboPure.v23.js)。核验时主分支为 `fea4ee72cee25a78cb091d736290b4afe9c2a1e6`，GitHub 仓库 API 的 `license` 为 `null`，递归目录无 LICENSE/COPYING/NOTICE 授权文件，README 版权声明未授予明确开源许可。
