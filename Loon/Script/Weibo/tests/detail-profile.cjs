@@ -66,6 +66,45 @@ for (const endpoint of detailRoutes) test(endpoint + ' 只删明确广告卡，�
     assert.deepEqual(replay(endpoint, output, argument), output);
   }
 });
+test('详情只清空两处已知分享载荷的红包字段，保留分享、正文、评论、会员和分页', () => {
+  const reward = { rp_alert_scheme: 'synthetic://reward', rp_share_tip: 'synthetic tip', rp_passcode: 'synthetic code' };
+  const input = {
+    loadedInfo: { serviceMap: { shareData: { ...reward, title: '普通分享', url: 'https://example.invalid/share',
+      extra: { ...reward } }, otherService: { ...reward } } },
+    detailInfo: {
+      extend: { sharecontent: { ...reward, text: '分享正文' }, ...reward },
+      status: { text: '微博正文', user: { vip: true, mbrank: 3 } }
+    },
+    items: [{ category: 'detail', type: 'comment', data: { text: '普通评论', ...reward } }],
+    moreInfo: { cursor: 'next' }
+  };
+  const expected = structuredClone(input);
+  for (const key of Object.keys(reward)) {
+    expected.loadedInfo.serviceMap.shareData[key] = '';
+    expected.detailInfo.extend.sharecontent[key] = '';
+  }
+  for (const endpoint of detailRoutes) {
+    for (const argument of [undefined, { simpleMode: false }]) {
+      const output = replay(endpoint, input, argument);
+      assert.deepEqual(output, expected);
+      assert.deepEqual(replay(endpoint, output, argument), output);
+    }
+  }
+  for (const endpoint of ['/2/profile/me', '/2/unknown']) assert.deepEqual(replay(endpoint, input), input);
+});
+test('分享红包清理不创建缺失字段，不修改非对象载荷', () => {
+  const endpoint = '/2/statuses/container_detail';
+  const input = { loadedInfo: { serviceMap: { shareData: { title: '普通分享' } } },
+    detailInfo: { extend: { sharecontent: { rp_share_tip: null, text: '分享正文' } } } };
+  const expected = structuredClone(input);
+  expected.detailInfo.extend.sharecontent.rp_share_tip = '';
+  assert.deepEqual(replay(endpoint, input), expected);
+  for (const payload of [null, 'synthetic', [{ rp_passcode: 'synthetic' }]]) {
+    const input = { loadedInfo: { serviceMap: { shareData: payload } },
+      detailInfo: { extend: { sharecontent: payload } } };
+    assert.deepEqual(replay(endpoint, input), input);
+  }
+});
 test('详情品牌专区整组移除；混合分组只删广告、保留同型普通卡和布局', () => {
   const title = { category: 'cell', type: 'title', title: { content: '某品牌专区' } };
   const ad = { category: 'card', data: { card_type: 8, is_detail: true,
