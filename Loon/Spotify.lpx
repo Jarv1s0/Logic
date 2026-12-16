@@ -6,7 +6,7 @@
 #!loon_version = 3.5.1(983)
 #!homepage = https://github.com/Jarv1s0/Logic/tree/master/Loon
 #!icon = https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/App-Icons/spotify.png
-#!date = 2026-11-19 16:07:28
+#!date = 2026-12-16 11:13:22
 
 # 上游来源：https://github.com/devchristian1337/loon-plugins/tree/7ae0a25b2de75746dc602bfa890b9737d3847a9f
 # 新接口适配来源：https://github.com/Auto-001/QX---/blob/main/spotify-qx.js
@@ -16,6 +16,15 @@
 AND,((DOMAIN-SUFFIX, spotify.com), (PROTOCOL, QUIC)),REJECT
 
 DOMAIN,aet.spotify.com,REJECT
+DOMAIN,ads.spotify.com,REJECT
+DOMAIN,ads-fa.spotify.com,REJECT
+DOMAIN,adeventtracker.spotify.com,REJECT
+DOMAIN,adstats.spotify.com,REJECT
+DOMAIN,analytics.spotify.com,REJECT
+DOMAIN,tracking.spotify.com,REJECT
+DOMAIN,log.spotify.com,REJECT
+DOMAIN,sponsored-recommendations.spotify.com,REJECT
+DOMAIN,redirect.spotify.net,REJECT
 
 [Rewrite]
 # 保留本仓库已确认的音频、赞助及 Adform 广告拦截规则。
