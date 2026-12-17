@@ -51,7 +51,6 @@ const BUSINESS_ROUTES = Object.freeze({
 });
 const BOOT_ROUTES = Object.freeze({
   'bootpreload.uve.weibo.com/v2/ad/preload': 'boot',
-  'bootrealtime.uve.weibo.com/v3/ad/realtime': 'boot',
   'wbapp.uve.weibo.com/wbapplua/wbpullad.lua': 'boot',
   'wbapp.uve.weibo.com/preload/get_ad': 'boot',
   'sdkapp.uve.weibo.com/interface/sdk/sdkad.php': 'sdkBoot'
@@ -111,7 +110,9 @@ const PROMOTION_DM_LABELS = new Set([
   if (autoRefresh !== undefined) config.homeAutoRefresh = autoRefresh;
   const route = resolveRoute($request.url);
   if (typeof $response === 'undefined') {
-    if (route === 'aiPreload' && config.hideFeedAiButton) {
+    if (route === 'realtimeBoot') {
+      finishLocal(200, { code: 4016 });
+    } else if (route === 'aiPreload' && config.hideFeedAiButton) {
       finishLocal(200, { status: 200, msg: 'success', data: {} });
     } else if (route === 'lite' && queryValue($request.url, 'a') === 'simple_setting') {
       // 只在确实保存后返回成功，失败也不将写入发给服务端。
@@ -205,6 +206,7 @@ const PROMOTION_DM_LABELS = new Set([
     if (host === 'm.weibo.cn' && path === '/c/mecard/cardv3') return 'meCards';
     if (host === 'm.weibo.cn' && path === '/c/checkin/ug/v2/signin/signin') return 'taskCenter';
     if (host === 'bootpreload.uve.weibo.com' && /^\/v\d+\/ad\/preload$/.test(path)) return 'boot';
+    if (host === 'bootrealtime.uve.weibo.com' && /^\/v\d+\/ad\/realtime$/.test(path)) return 'realtimeBoot';
     return BOOT_ROUTES[host + path] || null;
   }
   function processResponse(data) {
@@ -562,7 +564,7 @@ const PROMOTION_DM_LABELS = new Set([
   }
   function removeItem(item) {
     if (!isObject(item)) return false;
-    if (isHotSearchTitle(item)) return true;
+    if (isDiscovery && item.type === 'picCard') return true;
     if ((isDiscovery || isSearch) && config.hideFeedAiButton && isSearchAiCard(item)) return true;
     if (isDetail && isDetailRecommendation(item)) return true;
     const post = item.data ?? item.status ?? item.mblog ?? item;
@@ -729,19 +731,6 @@ const PROMOTION_DM_LABELS = new Set([
       }
       return true;
     });
-  }
-  function isHotSearchTitle(item) {
-    if (!isDiscovery || !config.hideFeedAiButton || item.category !== 'cell' || item.type !== 'picCard') return false;
-    // 真机 HAR：左侧彩色图标已绘入标题背景，右侧是单独的智搜图片和点击热区。
-    const background = item.style?.background;
-    const picture = item.picCard;
-    return background?.imgUrl === 'https://simg.s.weibo.com/imgtool/20261203_band_ai_title_v5.png'
-      && picture?.iconUrl === 'https://simg.s.weibo.com/imgtool/20261106_finder_new_click.png'
-      && Array.isArray(picture.hotPoints) && picture.hotPoints.some(point => {
-        const scheme = point?.click?.scheme;
-        return typeof scheme === 'string' && /^sinaweibo:\/\/messagelist\?/i.test(scheme)
-          && queryValue(scheme, 'send_from') === 'trending_discover_zhisou';
-      });
   }
   function cleanContent(node) {
     if (!isObject(node)) return;

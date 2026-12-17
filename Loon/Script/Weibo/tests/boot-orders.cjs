@@ -5,11 +5,12 @@ const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../weibo.js'), 'utf8');
 const plugin = fs.readFileSync(path.join(__dirname, '../../../weibo.lpx'), 'utf8');
 const rules = [...plugin.matchAll(/response if \$\{url\} ~= \/(.+?)\/([a-z]*) then script\("([^"]+)"\)/g)].map(m=>({re:new RegExp(m[1],m[2]),script:m[3]}));
+const requests = [...plugin.matchAll(/request if \$\{url\} ~= \/(.+?)\/([a-z]*) then script\("([^"]+)"\) with requires_body=(\w+)/g)]
+  .map(m => ({ re: new RegExp(m[1],m[2]), script: m[3], body: m[4] }));
 const urls = [1,2,12].map(v=>'https://bootpreload.uve.weibo.com/v'+v+'/ad/preload').concat([
   'https://sdkapp.uve.weibo.com/interface/sdk/sdkad.php',
   'https://wbapp.uve.weibo.com/preload/get_ad',
-  'https://wbapp.uve.weibo.com/wbapplua/wbpullad.lua',
-  'https://bootrealtime.uve.weibo.com/v3/ad/realtime'
+  'https://wbapp.uve.weibo.com/wbapplua/wbpullad.lua'
 ]);
 const sdk=urls[3];
 let count=0;
@@ -20,6 +21,33 @@ function run(url,input){
   assert.equal(calls,1);return output;
 }
 function json(url,input){return JSON.parse(run(url,input));}
+test('实时开屏所有数字版本在请求阶段返回4016，关闭精简也生效',()=>{
+  for (const version of [1,3,12]) for (const suffix of ['', '?x=1', '#response']) {
+    const url = `https://bootrealtime.uve.weibo.com/v${version}/ad/realtime${suffix}`;
+    const hits = requests.filter(rule => rule.re.test(url));
+    assert.equal(hits.length, 1);
+    assert.equal(hits[0].body, 'false');
+    assert.equal(rules.some(rule => rule.re.test(url)), false, '不得与响应规则重叠');
+    let output, calls = 0;
+    vm.runInNewContext(source, { $request: { url }, $argument: { simpleMode: false },
+      $persistentStore: { read: () => null, write() { assert.fail('不得写配置'); } },
+      $httpClient: { get() { assert.fail('不得请求服务端'); }, post() { assert.fail('不得请求服务端'); } },
+      $done(result) { calls++; output = result; } }, { timeout: 3000 });
+    assert.equal(calls, 1);
+    assert.equal(output.response.status, 200);
+    assert.deepEqual(JSON.parse(output.response.body), { code: 4016 });
+  }
+  for (const url of ['https://bootrealtime.uve.weibo.com/vx/ad/realtime',
+    'https://bootrealtime.uve.weibo.com/v3/ad/realtime_extra',
+    'https://bootrealtime.uve.weibo.com/v3/ad/realtime/other',
+    'https://bootrealtime.uve.weibo.com.evil.invalid/v3/ad/realtime']) {
+    assert.equal(requests.some(rule => rule.re.test(url)), false);
+    let output;
+    vm.runInNewContext(source, { $request: { url }, $persistentStore: { read: () => null },
+      $done(result) { output = result; } });
+    assert.deepEqual(JSON.parse(JSON.stringify(output)), {});
+  }
+});
 test('所有数字版本和双端订单接口均只命中唯一脚本',()=>{
   for(const url of urls)for(const suffix of ['','?x=1','#result']){
     const hits=rules.filter(r=>r.re.test(url+suffix));assert.equal(hits.length,1);assert.match(hits[0].script,/weibo\.js\?v=\d+$/);

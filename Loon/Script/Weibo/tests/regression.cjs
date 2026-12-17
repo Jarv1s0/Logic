@@ -235,7 +235,6 @@ test('统一响应入口与独立功能匹配，且不会匹配相邻正常接�
     ['https://api.weibo.cn/2/searchall?x=1', 'weibo.js'],
     ['https://api.weibo.cn/2/groups/allgroups/v2?x=1', 'weibo.js'],
     ['https://bootpreload.uve.weibo.com/v2/ad/preload?x=1', 'weibo.js'],
-    ['https://bootrealtime.uve.weibo.com/v3/ad/realtime?x=1', 'weibo.js'],
     [liteUrl('search_topic'), 'weibo.js']
   ];
   for (const [url, script] of targets) {

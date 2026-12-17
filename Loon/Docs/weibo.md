@@ -47,7 +47,7 @@
 - 沿用「界面精简」`simpleMode`，不新增 Loon 参数。显式关闭保留下面的发现群、营销通知夹和智搜结构，其他广告、推荐、投票和任务红包功能仍各按原规则运行。没传有效 `simpleMode` 时，消息精简默认开启；智搜遵循旧 `mainConfig.hideFeedAiButton`（未配置则开启）。
 - `dp.im.weibo.cn/entrance` 只隐藏发现群跳转和标签；主版 `/2/push/active` 只移除已识别的发现群卡片跳转，不清空消息子导航。`/2/direct_messages/user_list` 按固定系统账号 ID，或精确通知夹名称加机构认证，隐藏钱包、活动、微博小秘书等营销会话入口。普通同名账号、群聊、分页和计数保留；不删除服务端消息，不处理私信收发、群聊或钱包业务。未识别的通知夹不猜测。
 - `/2/statuses/container_detail` 与 `/2/video/comment_half_screen` 将已知动态详情底栏切回默认底栏，并移除明确的智搜配置与按钮成员，不整块清掉共用底栏，不按昵称或正文删评论。`/2/searchall` 定向清理智搜菜单和摘要卡，保留普通帖子、用户、标签与分页；轻享版 `open_app` 只收起已下发的智搜标签配置。
-- 发现页顶部「问智搜」沿用同一界面精简开关：递归清理头部和频道负载中已识别的 AI 卡（`card_type=236`、`cate_id=647`、`ai_summary` 标识），移除清空后的分组标题；清理 `loadedInfo.searchBarStyleInfo` 搜索框样式配置。保留正常搜索框、热搜、帖子、用户卡、未知频道及分页；不按「问智搜」文字过滤正文。已对照参考插件的发现页处理字段，未复制代码。现有新 HAR 已包含两份发现页响应：标题为 `category=cell/type=picCard`，左图 `20261203_band_ai_title_v5.png` 已绘入彩色图标，右图为 `20261106_finder_new_click.png`，点击路由 `send_from=trending_discover_zhisou`。三项标记同时符合才移除整行标题，图片、智搜点击区域及占位一并删除，不再生成纯文字「微博热搜」；不更改热搜双列布局、普通热搜及其标记，原有推广热搜仍按原规则清理。两份真实响应回放通过，实际显示待真机确认。
+- 发现页三个接口（`search/finder`、`search/container_timeline`、`search/container_discover`）递归移除全部 `type=picCard` 图片卡，包括「问智搜」及普通图片入口，不再依赖图片 URL、点击路由或界面精简开关。空分组随之移除；普通热搜列表、双列布局、帖子、频道和分页保留。其他 AI 卡与搜索框样式清理仍遵循界面精简开关。
 - `ai.s.weibo.com/api/chat/pm/preload.json` 仅在 AI 净化开启时按已观察的成功包装本地应答（HTTP 200，`status: 200`、`msg: "success"`、空 `data`），无需转发专用预载。关闭时原请求透传；其他 AI 聊天路径及普通私信不注册请求规则。既有 `ai_may_be_ask_show/generate` 仍在响应阶段处理，仅改写成功回包的对象负载。
 
 ## 2026-12-16 推广净化补充
@@ -67,7 +67,7 @@
 ## 维护边界
 
 - 仅处理已识别的广告结构，未知字段和结构默认透传
-- 业务、图标与开屏仅处理精确注册入口；普通业务不改写请求或 `networktype`，只有轻享极简设置和独立智搜预载两个本地请求应答入口
+- 业务、图标与开屏仅处理精确注册入口；普通业务不改写请求或 `networktype`，轻享极简设置、独立智搜预载和实时开屏使用本地请求应答入口
 - 仅对 `weibo.cn`、`weibo.com`、`weibocdn.com` 配置直连；`weibo.cn/com` 的 QUIC 拒绝规则排在直连之前，以回退 HTTP/2 并保障 MitM；未加入 `connect.qq.com`、`sina.cn` 等广域直连
 - 仅维护官方主版，兼容轻享版；二者共用唯一运行文件，不注入设置入口、Env 框架或 `eval` 分派
 - 两项原生参数均默认开启；推荐卡、投票入口、任务红包固定净化，不再提供独立开关；轻享版保留既有广告净化和原生极简偏好，自动刷新仍作为明确用户偏好保留
@@ -96,7 +96,7 @@
 
 ## 双端开屏预下载订单
 
-- 精确处理 `bootpreload.uve.weibo.com/v<数字>/ad/preload`、`sdkapp.uve.weibo.com/interface/sdk/sdkad.php`、`wbapp.uve.weibo.com/preload/get_ad` 和 `/wbapplua/wbpullad.lua`，继续保留已有 `bootrealtime.../v3/ad/realtime`。数字版本含 v1 是最新开屏要求，不代表恢复旧业务死路由。
+- 精确处理 `bootpreload.uve.weibo.com/v<数字>/ad/preload`、`sdkapp.uve.weibo.com/interface/sdk/sdkad.php`、`wbapp.uve.weibo.com/preload/get_ad` 和 `/wbapplua/wbpullad.lua`，实时开屏 `bootrealtime.uve.weibo.com/v<数字>/ad/realtime` 改为请求阶段本地返回 HTTP 200、`{"code":4016}`，不等待服务端响应，不受界面精简开关影响。数字版本含 v1 是最新开屏要求，不代表恢复旧业务死路由。
 - 清空存在且为数组的 `ads`、`ads.creatives`、`cached_ad.ads`；保留其他配置、缓存元信息、用户、正文、计数和分页。这里清的是响应携带的缓存广告订单，不承诺删除 App 已落盘的历史广告文件。
 - 保留已有间隔类型，并只将有效非负 `last_ad_show_interval/background_delay_display_time/lastAdShow_delay_display_time` 延长到至少 86400 秒，不缩短已有更长间隔。预下载识别到订单且缺少 `last_ad_show_interval` 时补入 86400，以维持既有行为。不修改定位权限和无关网络超时。
 - SDK 支持完整 JSON 对象，或严格的 `[空白]JSON对象[空白]OK[空白]` 包装；改写时保留包装前空白及完整尾部。不会从任意文本找花括号截取；JSONP、未知前后缀、多 JSON、非对象和解析失败逐字透传，处理仅结束一次。非 SDK 不接受 OK 包装。

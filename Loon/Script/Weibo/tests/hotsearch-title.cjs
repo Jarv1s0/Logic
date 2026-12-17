@@ -30,25 +30,33 @@ test('整行热搜标题移除，同时保留热搜列表和布局容器', () =>
     assert.deepEqual(run(api(endpoint), output), output);
   }
 });
-test('关闭界面精简保留原始图片及智搜点击入口', () => {
-  assert.deepEqual(run(api('search/finder'), input, { simpleMode: false }), input);
+test('关闭界面精简仍移除发现页图片卡', () => {
+  assert.deepEqual(run(api('search/finder'), input, { simpleMode: false }).header.data.items[0].items, [hot]);
 });
-test('相邻图片名称、其他点击路由及非发现页不修改', () => {
+test('发现页图片换版、普通图片卡和其他点击路由全部移除，非发现页保留', () => {
   for (const changed of [
     { ...title, style: { background: { ...title.style.background, imgUrl: title.style.background.imgUrl + '.extra' } } },
     { ...title, picCard: { ...title.picCard, iconUrl: title.picCard.iconUrl + '.extra' } },
     { ...title, picCard: { ...title.picCard, hotPoints: [{ click: { scheme: 'sinaweibo://messagelist?send_from=normal' } }] } },
     { ...title, category: 'feed' }
-  ]) assert.deepEqual(run(api('search/finder'), { items: [changed] }), { items: [changed] });
+  ]) assert.deepEqual(run(api('search/finder'), { items: [changed] }), { items: [] });
   for (const endpoint of ['statuses/container_timeline', 'profile/me', 'search/finder_extra']) {
     assert.deepEqual(run(api(endpoint), input), input);
   }
 });
-test('缺失或未知图片结构保持原样且处理仅结束一次', () => {
+test('只按picCard类型清理，缺失图片字段也删除，普通图片卡型保留', () => {
   for (const item of [{ category: 'cell', type: 'picCard' }, { ...title, picCard: null },
     { ...title, picCard: { ...title.picCard, hotPoints: null } }]) {
-    assert.deepEqual(run(api('search/finder'), { items: [item] }), { items: [item] });
+    assert.deepEqual(run(api('search/finder'), { items: [item] }), { items: [] });
   }
+  const ordinary = { category: 'card', data: { card_type: 22, pic: 'normal.png' } };
+  assert.deepEqual(run(api('search/finder'), { items: [ordinary] }), { items: [ordinary] });
+  const nested = { channelInfo: { channels: [{ key: 'normal', payload: { items: [
+    { category: 'group', header: { title: '图片' }, items: [{ type: 'picCard' }] }, hot
+  ], moreInfo: { cursor: 'next' } } }] } };
+  const expected = structuredClone(nested);
+  expected.channelInfo.channels[0].payload.items = [hot];
+  assert.deepEqual(run(api('search/finder'), nested), expected);
 });
 if (process.argv[2]) {
   try {

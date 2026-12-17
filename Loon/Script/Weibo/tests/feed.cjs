@@ -29,12 +29,12 @@ const routes = [...endpoints.map(endpoint => ({ host: 'api.weibo.cn', path: '/2/
   { host: 'm.weibo.cn', path: '/c/mecard/cardv3' },
   { host: 'm.weibo.cn', path: '/c/checkin/ug/v2/signin/signin' },
   { host: 'bootpreload.uve.weibo.com', path: '/v2/ad/preload' },
-  { host: 'bootrealtime.uve.weibo.com', path: '/v3/ad/realtime' },
   { host: 'wbapp.uve.weibo.com', path: '/wbapplua/wbpullad.lua' }];
 assert.equal(/^\[Rewrite\]$/m.test(plugin), false, '不能保留旧请求拒绝或 jq 改写区块');
 assert.equal(/^(?:DOMAIN|DOMAIN-SUFFIX),[^,]+,REJECT/m.test(plugin), false, '不得整域名拒绝正常业务');
-assert.equal(requests.length, 2, '只允许极简设置保存和智搜预载两个本地请求入口');
-for (const url of ['https://weibointl.api.weibo.cn/portal.php?a=simple_setting', 'https://ai.s.weibo.com/api/chat/pm/preload.json']) {
+assert.equal(requests.length, 3, '极简设置、智搜预载及实时开屏使用本地请求入口');
+for (const url of ['https://weibointl.api.weibo.cn/portal.php?a=simple_setting', 'https://ai.s.weibo.com/api/chat/pm/preload.json',
+  'https://bootrealtime.uve.weibo.com/v3/ad/realtime']) {
   assert.equal(requests.filter(re => re.test(url)).length, 1);
 }
 assert.equal(scripts.every(rule => rule.file === 'weibo.js'), true,
@@ -201,13 +201,13 @@ assert.deepEqual(actualGroups.pageDatas[0].categories[0].pageDatas.map(group => 
 const titles = actualGroups.pageDatas.flatMap(page => (page.categories ?? []).flatMap(category => category.pageDatas ?? []))
   .map(group => group.title);
 assert.ok(titles.includes('全部关注') && titles.includes('超话社区'), '不能硬删普通关注分组和超话入口');
-const bootUrl = 'https://bootrealtime.uve.weibo.com/v3/ad/realtime';
+const bootUrl = 'https://bootpreload.uve.weibo.com/v3/ad/preload';
 const boot = { ads: [], normal: { keep: true } };
 assert.deepEqual(JSON.parse(run(source, bootUrl, JSON.stringify(boot)).body),
-  boot);
+  { ...boot, last_ad_show_interval: 86400 });
 assert.deepEqual(JSON.parse(run(source, bootUrl, JSON.stringify(boot)).body).normal, boot.normal,
-  '实时开屏必须处理真实响应并保留正常配置，不能返回空对象');
-console.log('通过：分组与实时开屏由本地处理，保留普通标签及正常配置');
+  '预下载开屏必须清理订单并保留正常配置');
+console.log('通过：分组与预下载开屏由本地处理，保留普通标签及正常配置');
 
 const hotSearch = { category: 'card', data: { card_type: 17, group: [{ word: '正常热搜', itemid: 'normal' }],
   group_unfold: [{ word: '正常热搜', itemid: 'normal' }] } };

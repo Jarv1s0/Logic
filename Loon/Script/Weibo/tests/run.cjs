@@ -14,4 +14,4 @@ for (const suite of ['regression', 'feed', 'cleanup', 'notice-profile', 'detail-
   console.log('\n=== ' + suite + ' ===');
   execute([path.join(__dirname, suite + '.cjs')]);
 }
-console.log('\n全部 14 套离线回归（197 项）与 JS/CJS 语法检查通过。');
+console.log('\n全部 14 套离线回归（198 项）与 JS/CJS 语法检查通过。');
