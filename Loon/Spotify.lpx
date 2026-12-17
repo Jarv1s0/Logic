@@ -6,7 +6,7 @@
 #!loon_version = 3.5.1(983)
 #!homepage = https://github.com/Jarv1s0/Logic/tree/master/Loon
 #!icon = https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/App-Icons/spotify.png
-#!date = 2026-12-16 11:13:22
+#!date = 2026-12-17 10:36:29
 
 # 上游来源：https://github.com/devchristian1337/loon-plugins/tree/7ae0a25b2de75746dc602bfa890b9737d3847a9f
 # 新接口适配来源：https://github.com/Auto-001/QX---/blob/main/spotify-qx.js
@@ -53,8 +53,6 @@ request if ${url} ~= /37i9dQZF1EYkqdzj48dyYq/i then reject_dict(200)
 hostname = spclient.wg.spotify.com, *spclient.spotify.com, asia.adform.net
 
 [Script]
-request if ${url} ~= /^https:\/\/(.*-spclient\.spotify\.com(:443)?|spclient\.wg\.spotify\.com)\/gabo-receiver-service/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Spotify/spot-gabo.js") with timeout=10, tag="Spotify gabo"
-
 response if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/browsita\/v.\/browse/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Spotify/spot-NoSearchAd.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="Spotify search ads"
 response if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/casita\/v.\/home\//i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Spotify/spot-NoHomeAd.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="Spotify home ads"
 response if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/scrollsita\/v.\/scroll\/spotify/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Spotify/spot-NoScrollAd.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="Spotify scroll ads"
