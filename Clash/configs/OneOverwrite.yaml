@@ -1,6 +1,6 @@
 # 地址: https://github.com/Jarv1s0/Proxy_Script
 # 版本: v4.0.0
-# 更新: 2026 年 5 月 26 日
+# 更新: 2026-12-18 11:05:28 (UTC+08:00)
 
 # ==================== 核心配置 ====================
 mixed-port: 7890
@@ -71,10 +71,10 @@ dns!:
     - '+.msftconnecttest.com'
     - '+.msftncsi.com'
     - '+.huazhu.com'
-    - rule-set:direct
-    - rule-set:private
-    - rule-set:china
-    - rule-set:fakeip_filter
+    - rule-set:Direct
+    - rule-set:Private
+    - rule-set:China
+    - rule-set:Fakeip_filter
 
 hosts:
   # 解决谷歌商店无法下载的问题
@@ -96,33 +96,33 @@ BehaviorIP: &BehaviorIP { type: http, behavior: ipcidr, format: mrs, interval: 8
 
 rule-providers:
   # 域名规则
-  tracking:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Tracking.mrs }
-  advertising:    { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Advertising.mrs }
-  direct:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Direct.mrs }
-  private:        { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs }
-  download:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Download.mrs }
-  fakeip_filter:  { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/fakeip-filter.mrs }
-  ai:             { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs }
-  github:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/GitHub.mrs }
-  telegram:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Telegram.mrs }
-  steamcn:        { <<: *BehaviorDN, url: https://github.com/Jarv1s0/RuleList/raw/release/rules/SteamCN.mrs }
-  games:          { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs }
-  youtube:        { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/YouTube.mrs }
-  applecn:        { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/AppleCN.mrs }
-  googlecn:       { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/google-cn.mrs }
-  google:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Google.mrs }
-  microsoftcn:    { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/microsoft-cn.mrs }
-  gfw:            { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/gfw.mrs }
-  proxy:          { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Proxy.mrs }
-  china:          { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/China.mrs }
+  Tracking:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Tracking.mrs }
+  Advertising:    { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Advertising.mrs }
+  Direct:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Direct.mrs }
+  Private:        { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs }
+  Download:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Download.mrs }
+  Fakeip_filter:  { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/fakeip-filter.mrs }
+  Ai:             { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs }
+  Github:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/GitHub.mrs }
+  Telegram:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Telegram.mrs }
+  Steamcn:        { <<: *BehaviorDN, url: https://github.com/Jarv1s0/RuleList/raw/release/rules/SteamCN.mrs }
+  Games:          { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs }
+  Youtube:        { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/YouTube.mrs }
+  Applecn:        { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/AppleCN.mrs }
+  Googlecn:       { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/google-cn.mrs }
+  Google:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Google.mrs }
+  Microsoftcn:    { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/microsoft-cn.mrs }
+  Gfw:            { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/gfw.mrs }
+  Proxy:          { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Proxy.mrs }
+  China:          { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/China.mrs }
 
   # IP规则
-  privateip:      { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Private.mrs }
-  aiip:           { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/AI.mrs }
-  telegramip:     { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Telegram.mrs }
-  googleip:       { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Google.mrs }
-  proxyip:        { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Proxy.mrs }
-  chinaip:        { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/China.mrs }
+  Privateip:      { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Private.mrs }
+  Aiip:           { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/AI.mrs }
+  Telegramip:     { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Telegram.mrs }
+  Googleip:       { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Google.mrs }
+  Proxyip:        { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Proxy.mrs }
+  Chinaip:        { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/China.mrs }
 
 # ==================== 规则路由 ====================
 rules:
@@ -139,35 +139,35 @@ rules:
   - PROCESS-NAME,Antigravity.exe,Proxy
 
   # 拦截规则
-  - RULE-SET,tracking,REJECT
-  - RULE-SET,advertising,REJECT
+  - RULE-SET,Tracking,REJECT
+  - RULE-SET,Advertising,REJECT
   #- OR,((AND,((DST-PORT,443),(NETWORK,UDP),(NOT,((GEOIP,CN))))),(DST-PORT,853)),REJECT
 
   # 域名规则
-  - RULE-SET,private,DIRECT
-  - RULE-SET,direct,DIRECT
-  - RULE-SET,steamcn,DIRECT
-  - RULE-SET,download,DIRECT
-  - RULE-SET,applecn,DIRECT
-  - RULE-SET,microsoftcn,DIRECT
-  - RULE-SET,ai,Proxy
-  - RULE-SET,github,Proxy
-  - RULE-SET,telegram,Proxy
-  - RULE-SET,games,Proxy
-  - RULE-SET,youtube,Proxy
-  - RULE-SET,googlecn,DIRECT
-  - RULE-SET,google,Proxy
-  - RULE-SET,gfw,Proxy
-  - RULE-SET,proxy,Proxy
-  - RULE-SET,china,DIRECT
+  - RULE-SET,Private,DIRECT
+  - RULE-SET,Direct,DIRECT
+  - RULE-SET,Steamcn,DIRECT
+  - RULE-SET,Download,DIRECT
+  - RULE-SET,Applecn,DIRECT
+  - RULE-SET,Microsoftcn,DIRECT
+  - RULE-SET,Ai,Proxy
+  - RULE-SET,Github,Proxy
+  - RULE-SET,Telegram,Proxy
+  - RULE-SET,Games,Proxy
+  - RULE-SET,Youtube,Proxy
+  - RULE-SET,Googlecn,DIRECT
+  - RULE-SET,Google,Proxy
+  - RULE-SET,Gfw,Proxy
+  - RULE-SET,Proxy,Proxy
+  - RULE-SET,China,DIRECT
 
   # IP规则
-  - RULE-SET,privateip,DIRECT,no-resolve
-  - RULE-SET,aiip,Proxy,no-resolve
-  - RULE-SET,telegramip,Proxy,no-resolve
-  - RULE-SET,googleip,Proxy,no-resolve
-  - RULE-SET,proxyip,Proxy,no-resolve
-  - RULE-SET,chinaip,DIRECT,no-resolve
+  - RULE-SET,Privateip,DIRECT,no-resolve
+  - RULE-SET,Aiip,Proxy,no-resolve
+  - RULE-SET,Telegramip,Proxy,no-resolve
+  - RULE-SET,Googleip,Proxy,no-resolve
+  - RULE-SET,Proxyip,Proxy,no-resolve
+  - RULE-SET,Chinaip,DIRECT,no-resolve
 
   # 兜底规则
   - MATCH,Proxy
