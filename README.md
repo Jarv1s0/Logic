@@ -53,7 +53,7 @@ Loon/Docs/       各插件功能、参数与验证说明
 | [高德地图](Loon/Amap_remove_ads.lpx) | 3.5.1 (983) | 开屏、信息流、搜索、打车与地点详情推广 | [处理范围与来源](Loon/Docs/amap.md) |
 | [航旅纵横](Loon/umetrip.plugin) | 3.5.1 (983) | 开屏、首页、个人页与行程页推广 | [处理范围与限制](Loon/Docs/umetrip.md) |
 | [好轻](Loon/Haoqing_remove_ads.lpx) | 3.5.1 (998) | 开屏、轮播、横幅、商品推荐、下拉广告与悬浮推广 | [处理范围与验证边界](Loon/Docs/haoqing.md) |
-| [悬浮时钟](Loon/FloatingClock_remove_ads.lpx) | 3.5.1 (998) | 拦截推啊、Sigmob 与 1rtb 广告服务，试验性清空抢购事件 | [影响范围与验证边界](Loon/Docs/floating-clock.md)；域名规则影响其他 App，未完成真机验证 |
+| [悬浮时钟](Loon/FloatingClock_remove_ads.lpx) | 3.5.1 (998) | 拦截推啊、Sigmob、1rtb、Tobid、字节、腾讯优量汇等广告服务，清空抢购事件 | [影响范围与验证边界](Loon/Docs/floating-clock.md)；域名规则影响其他 App |
 | [Google 搜索重定向](Loon/GoogleRedirect.lpx) | 3.5.1 (998) | 将指定 Google 地区域名的首页与搜索入口跳转至 `www.google.com` | [支持域名与说明](Loon/Docs/google-redirect.md) |
 | [Fine Pro](Loon/FinePro.lpx) | 3.5.1 (983) | 修改订阅信息响应 | 直接引用上游脚本，内容会随上游变动 |
 | [捷停车签到](Loon/JTC_checkin.lpx) | 3.5.1 (983) | 每日 08:32 签到、浏览找优惠与浏览车位优选，默认关闭看视频 | 配套脚本 [jtc.js](Loon/Script/JTC/jtc.js)；已适配 Loon 超时与参数，过滤游客态抓包，抓取后建议关闭 `capture` |
