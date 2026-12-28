@@ -4,7 +4,7 @@
 #!icon=https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Icon/Haoqing.png
 #!homepage=https://github.com/Jarv1s0/Logic/blob/master/Loon/Docs/haoqing.md
 #!loon_version=3.5.1(998)
-#!date=2026-12-28 17:44:00
+#!date=2026-12-28 18:06:00
 #!tag=去广告,好轻
 
 [Rule]
@@ -28,6 +28,11 @@ response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/apisvr\.iyunmai\.com\/api\/ios\/first-page-module\/v3\/get\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if .result.code == 0 and (.data.moduleList | type) == \"array\" then .data.moduleList |= map(select(.moduleType != 210)) else . end")
 # 首页 tips 混有健康文章，只移除指向有赞商城的条目。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/api\/ios\/tips\/getFirstPageTips\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if .result.code == 0 and (.data | type) == \"array\" then .data |= map(select(((.schema // \"\") | startswith(\"haoqing://youzan?\")) | not)) else . end")
+
+# 活动列表：移除分享好评免费领会员等运营活动，保留其他活动。
+response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/activity\/ios\/list_home\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if .result.code == 0 and (.data | type) == \"array\" then .data |= map(select(((.activityName // \"\") | test(\"免费领会员|分享.*好评\")) | not)) else . end")
+# 首页中间菜单：移除轻享付费功能入口，保留免费功能。
+response if ${request.method} == "GET" && ${url} ~= /^https:\/\/apisvr\.iyunmai\.com\/api\/ios\/first-page-module\/center_menu\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if (.data | type) == \"array\" then .data |= map(select(.subscriptTxt1 != \"轻享\")) else . end")
 
 [MitM]
 hostname = restapi.iyunmai.com, apisvr.iyunmai.com, sq.iyunmai.com
