@@ -1,10 +1,11 @@
 #!name=Fine Pro
 #!desc=修改 Fine Pro 订阅信息。
 #!author=Curtinp118, Jarv1s0
+#!icon=https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Icon/FinePro.png
 #!homepage=https://github.com/Jarv1s0/Logic/tree/master/Loon
 #!raw-url=https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/FinePro.lpx
 #!tag=Fine Pro
-#!date=2026-11-04 12:17:13
+#!date=2026-12-28 17:44:00
 #!loon_version=3.5.1(983)
 
 # 上游脚本：https://github.com/curtinp118/Scripthub/blob/main/scripts/finepro/finepro.js

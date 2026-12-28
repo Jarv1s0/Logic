@@ -1,9 +1,10 @@
 #!name=好轻去广告
 #!desc=移除开屏、轮播、横幅、商品推荐、下拉广告和悬浮推广。
 #!author=Jarv1s0
+#!icon=https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Icon/Haoqing.png
 #!homepage=https://github.com/Jarv1s0/Logic/blob/master/Loon/Docs/haoqing.md
 #!loon_version=3.5.1(998)
-#!date=2026-11-04 12:17:13
+#!date=2026-12-28 17:44:00
 #!tag=去广告,好轻
 
 [Rule]
