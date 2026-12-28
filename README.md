@@ -20,16 +20,7 @@
 | [Overwrite.yaml](Clash/configs/Overwrite.yaml) | YAML | 多组 | `Proxy` / `Google` / `AI` / `Games` / `GitHub` / `Telegram` / `Fallback` + 地区组 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/Overwrite.yaml) |
 | [OneOverwrite.yaml](Clash/configs/OneOverwrite.yaml) | YAML | 单组 | 仅 `Proxy` 一组，适合轻量使用 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/OneOverwrite.yaml) |
 
-<details>
-<summary>使用说明</summary>
-
-1. 在客户端先导入自己的节点或订阅。
-2. 在**覆写 / 脚本**入口加载对应文件，不要当作完整配置直接运行。
-3. 合并后核对 TUN、局域网访问及个人规则，再启用代理。
-
-三份配置默认开启 TUN、Fake-IP DNS 和局域网访问，不含节点与 `proxy-providers`；`YouTube` 已合并进 `Google` 组，未命中流量交给 `Proxy`。两份 YAML 的 DNS 段使用 `dns!` 键，需确认客户端支持该覆写语法；`Overwrite.js` 直接覆盖 `config.dns`。
-
-</details>
+三份配置默认开启 TUN、Fake-IP DNS 和局域网访问，不含节点；YAML 的 DNS 段使用 `dns!` 键，需客户端支持该覆写语法。
 
 ## 🧩 Loon 插件
 
