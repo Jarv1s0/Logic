@@ -68,30 +68,8 @@ https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/OneOverwrit
 
 最低 Loon 版本：多数插件 3.5.1 (983)；哔哩哔哩 3.5.1 (992)；小宇宙、闲鱼、好轻、悬浮时钟、Google 重定向 3.5.1 (998)。
 
-## 🗂️ 目录结构
+## ⚠️ 说明
 
-```text
-Clash/configs/   Mihomo 覆写脚本与 YAML 配置
-Loon/            Loon 插件入口（.lpx / .plugin）
-Loon/Script/     插件配套脚本与离线测试
-Loon/Docs/       各插件功能、参数与验证说明
-Loon/Icon/       插件图标（自托管）
-scripts/         仓库维护脚本（上游同步、离线测试）
-```
-
-## ⚠️ 使用边界
-
-- 应用接口和灰度实验会变动，离线检查不能替代真机验证；标注「未真机验证」的插件请自行评估。
-- 修改本地响应中的订阅或会员字段不代表获得服务端权益；Spotify 的下载、音质和 Jam 等能力仍由服务端决定。
-- 部分插件包含非广告功能调整或域名拦截，可能影响其他应用；启用前建议先看对应文档。
-- B 站插件通过 [sync-bilibili.yml](.github/workflows/sync-bilibili.yml) 定时检查上游并尝试三方合并。
-
-## 📄 来源与许可
-
-仓库根目录没有统一许可证，不能把全部文件视为 MIT 授权；第三方来源与署名见各插件头部、文档及脚本说明：
-
-- 哔哩哔哩插件及上游文件（GPL-3.0）：[LICENSE](Loon/Script/Bilibili/LICENSE)
-- 航旅纵横插件及脚本（GPL-3.0）：[LICENSE](Loon/Script/Umetrip/LICENSE)
-- YouTube 来源与许可：[SOURCE.md](Loon/Script/YouTube/SOURCE.md)、[licenses](Loon/Script/YouTube/licenses/)
-
-转载或修改请保留对应署名，并遵守各文件适用的许可证。
+- 接口和灰度实验会变动，标注「未真机验证」的插件请自行评估；修改本地响应中的订阅或会员字段不代表获得服务端权益。
+- 部分插件包含非广告调整或域名拦截，可能影响其他应用，启用前先看对应文档。
+- 仓库无统一许可证；哔哩哔哩与航旅纵横为 GPL-3.0，YouTube 来源见 [SOURCE.md](Loon/Script/YouTube/SOURCE.md)，转载或修改请保留署名。
