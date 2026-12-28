@@ -1,6 +1,7 @@
 #!name = 小红书净化增强
 #!desc = 移除开屏、信息流、搜索、详情和评论区广告。
 #!author = Jarv1s0
+#!homepage = https://github.com/Jarv1s0/Logic/blob/master/Loon/Docs/xiaohongshu.md
 #!icon = https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Icon/Xiaohongshu.png
 #!date = 2026-12-28 17:44:00
 #!loon_version=3.5.1(983)

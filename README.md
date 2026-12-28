@@ -32,11 +32,11 @@
 | 插件 | 处理范围 | 说明 | 安装 |
 | :--- | :--- | :--- | :--- |
 | [微博](Loon/weibo.lpx) | 开屏、信息流、发现、详情、评论与个人页广告；兼容轻享版，保留评论气泡与会员装饰 | [文档](Loon/Docs/weibo.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/weibo.lpx) |
-| [小红书](Loon/xiaohognshu.lpx) | 开屏、信息流、搜索、详情与评论区广告 | ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/xiaohognshu.lpx) |
+| [小红书](Loon/xiaohognshu.lpx) | 开屏、信息流、搜索、详情与评论区广告 | [文档](Loon/Docs/xiaohongshu.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/xiaohognshu.lpx) |
 | [哔哩哔哩](Loon/bilibili.lpx) | 开屏、信息流、搜索、直播与评论区广告，首页及导航调整 | [文档](Loon/Docs/bilibili.md) · Actions 同步上游 · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/bilibili.lpx) |
 | [YouTube](Loon/YouTube.lpx) | 播放、信息流与搜索广告，双语字幕、底栏控制、频道屏蔽 | [文档](Loon/Docs/youtube.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/YouTube.lpx) |
 | [Spotify](Loon/Spotify.lpx) | 音频广告、首页、搜索及播放页推广（适配 9.1.98+） | [文档](Loon/Docs/spotify.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Spotify.lpx) |
-| [小宇宙](Loon/XiaoYuZhou.lpx) | 开屏、搜索与首页推广、会员引导与运营活动、相关与播放列表推荐、推送授权引导 | ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/XiaoYuZhou.lpx) |
+| [小宇宙](Loon/XiaoYuZhou.lpx) | 开屏、搜索与首页推广、会员引导与运营活动、相关与播放列表推荐、推送授权引导 | [文档](Loon/Docs/xiaoyuzhou.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/XiaoYuZhou.lpx) |
 | [闲鱼](Loon/Xianyu_remove_ads.lpx) | 开屏、广告视频、首页、搜索、详情及我的页推广 | [文档](Loon/Docs/xianyu.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Xianyu_remove_ads.lpx) |
 | [高德地图](Loon/Amap_remove_ads.lpx) | 开屏、信息流、搜索、打车页优惠券活动、地点详情推广 | [文档](Loon/Docs/amap.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Amap_remove_ads.lpx) |
 | [航旅纵横](Loon/umetrip.plugin) | 开屏、首页、个人页与行程页推广 | [文档](Loon/Docs/umetrip.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/umetrip.plugin) |
@@ -47,9 +47,9 @@
 
 | 插件 | 说明 | 安装 |
 | :--- | :--- | :--- |
-| [捷停车签到](Loon/JTC_checkin.lpx) | 每日 08:32 签到、浏览找优惠与车位优选，默认关闭看视频；脚本 [jtc.js](Loon/Script/JTC/jtc.js)，抓取后建议关闭 `capture` | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/JTC_checkin.lpx) |
+| [捷停车签到](Loon/JTC_checkin.lpx) | 每日 08:32 签到、浏览找优惠与车位优选，默认关闭看视频；脚本 [jtc.js](Loon/Script/JTC/jtc.js)，抓取后建议关闭 `capture`；[文档](Loon/Docs/jtc.md) | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/JTC_checkin.lpx) |
 | [Google 搜索重定向](Loon/GoogleRedirect.lpx) | 将指定 Google 地区域名的首页与搜索入口跳转至 `www.google.com`；[文档](Loon/Docs/google-redirect.md) | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/GoogleRedirect.lpx) |
-| [Fine Pro](Loon/FinePro.lpx) | 修改订阅信息响应；直接引用上游脚本，内容随上游变动 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/FinePro.lpx) |
+| [Fine Pro](Loon/FinePro.lpx) | 修改订阅信息响应；直接引用上游脚本，内容随上游变动；[文档](Loon/Docs/fine-pro.md) | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/FinePro.lpx) |
 
 最低 Loon 版本：多数插件 3.5.1 (983)；哔哩哔哩 3.5.1 (992)；小宇宙、闲鱼、好轻、悬浮时钟、Google 重定向 3.5.1 (998)。
 
