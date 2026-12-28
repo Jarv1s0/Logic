@@ -108,6 +108,25 @@ function clearDataList(block) {
   if (isObject(block) && Array.isArray(block.dataList)) block.dataList = [];
 }
 
+// 打车页活动组件：递归清空奖品与优惠券列表，保留活动结构本身。
+// 2026-12-28 真机抓包确认 car-place 接口返回最高减10元等优惠券按钮数据。
+function cleanCarPlace(value) {
+  if (Array.isArray(value)) {
+    value.forEach(cleanCarPlace);
+    return;
+  }
+  if (!isObject(value)) return;
+  ["awards", "awardsCoupon", "couponList"].forEach(key => {
+    if (Array.isArray(value[key])) value[key] = [];
+  });
+  if (isObject(value.awardInfo)) {
+    ["list", "confList"].forEach(key => {
+      if (Array.isArray(value.awardInfo[key])) value.awardInfo[key] = [];
+    });
+  }
+  Object.values(value).forEach(cleanCarPlace);
+}
+
 function cleanHomeStream(stream) {
   const frames = stream.split(/\r?\n\r?\n/);
   let doneIndex = -1;
@@ -225,13 +244,18 @@ try {
         case "m5.amap.com/ws/info_bff/tradeUnionPortal":
           if (data.template === "hotelUnionPortal") removeModules(data, ["CouponPopup"]);
           break;
+        case "m5-zb.amap.com/ws/car-place/show":
+        case "m5-zb.amap.com/ws/car-place/batchShow":
+        case "m5-zb.amap.com/ws/car-place/page-components/show":
+          cleanCarPlace(data);
+          break;
         case "m5-zb.amap.com/ws/promotion-web/resource":
         case "m5-zb.amap.com/ws/promotion-web/resource/home":
           delete data.banner;
           delete data.popup;
           if (isObject(data.other) && isObject(data.other.data)) {
             filterList(data.other.data.icon, "icon_list", icon =>
-              !isObject(icon) || icon.icon_id !== "78888" || icon.inner_type !== 5601);
+              !isObject(icon) || icon.inner_type !== 5601);
           }
           break;
         case "m5.amap.com/ws/shield/scene/recommend":
