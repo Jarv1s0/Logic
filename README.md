@@ -31,17 +31,17 @@
 
 | 插件 | 处理范围 | 说明 | 安装 |
 | :--- | :--- | :--- | :--- |
-| [微博](Loon/weibo.lpx) | 开屏、信息流、发现、详情、评论与个人页广告；兼容轻享版，保留评论气泡与会员装饰 | [文档](Loon/Docs/weibo.md) · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/weibo.lpx) |
-| [小红书](Loon/xiaohognshu.lpx) | 开屏、信息流、搜索、详情与评论区广告 | 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/xiaohognshu.lpx) |
-| [哔哩哔哩](Loon/bilibili.lpx) | 开屏、信息流、搜索、直播与评论区广告，首页及导航调整 | [文档](Loon/Docs/bilibili.md) · Actions 同步上游 · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/bilibili.lpx) |
-| [YouTube](Loon/YouTube.lpx) | 播放、信息流与搜索广告，双语字幕、底栏控制、频道屏蔽 | [文档](Loon/Docs/youtube.md) · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/YouTube.lpx) |
-| [Spotify](Loon/Spotify.lpx) | 音频广告、首页、搜索及播放页推广（适配 9.1.98+） | [文档](Loon/Docs/spotify.md) · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Spotify.lpx) |
-| [小宇宙](Loon/XiaoYuZhou.lpx) | 开屏、搜索与首页推广、会员引导与运营活动、相关与播放列表推荐、推送授权引导 | 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/XiaoYuZhou.lpx) |
-| [闲鱼](Loon/Xianyu_remove_ads.lpx) | 开屏、广告视频、首页、搜索、详情及我的页推广 | [文档](Loon/Docs/xianyu.md) · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Xianyu_remove_ads.lpx) |
-| [高德地图](Loon/Amap_remove_ads.lpx) | 开屏、信息流、搜索、打车页优惠券活动、地点详情推广 | [文档](Loon/Docs/amap.md) · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Amap_remove_ads.lpx) |
-| [航旅纵横](Loon/umetrip.plugin) | 开屏、首页、个人页与行程页推广 | [文档](Loon/Docs/umetrip.md) · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/umetrip.plugin) |
-| [好轻](Loon/Haoqing_remove_ads.lpx) | 开屏、轮播、横幅、商品推荐、悬浮推广、免费领会员活动、轻享付费入口 | [文档](Loon/Docs/haoqing.md) · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Haoqing_remove_ads.lpx) |
-| [悬浮时钟](Loon/FloatingClock_remove_ads.lpx) | 拦截推啊、Sigmob、1rtb、Tobid、字节、腾讯优量汇等广告服务，清空抢购事件 | [文档](Loon/Docs/floating-clock.md) · 域名规则影响其他 App · 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/FloatingClock_remove_ads.lpx) |
+| [微博](Loon/weibo.lpx) | 开屏、信息流、发现、详情、评论与个人页广告；兼容轻享版，保留评论气泡与会员装饰 | [文档](Loon/Docs/weibo.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/weibo.lpx) |
+| [小红书](Loon/xiaohognshu.lpx) | 开屏、信息流、搜索、详情与评论区广告 | ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/xiaohognshu.lpx) |
+| [哔哩哔哩](Loon/bilibili.lpx) | 开屏、信息流、搜索、直播与评论区广告，首页及导航调整 | [文档](Loon/Docs/bilibili.md) · Actions 同步上游 · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/bilibili.lpx) |
+| [YouTube](Loon/YouTube.lpx) | 播放、信息流与搜索广告，双语字幕、底栏控制、频道屏蔽 | [文档](Loon/Docs/youtube.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/YouTube.lpx) |
+| [Spotify](Loon/Spotify.lpx) | 音频广告、首页、搜索及播放页推广（适配 9.1.98+） | [文档](Loon/Docs/spotify.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Spotify.lpx) |
+| [小宇宙](Loon/XiaoYuZhou.lpx) | 开屏、搜索与首页推广、会员引导与运营活动、相关与播放列表推荐、推送授权引导 | ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/XiaoYuZhou.lpx) |
+| [闲鱼](Loon/Xianyu_remove_ads.lpx) | 开屏、广告视频、首页、搜索、详情及我的页推广 | [文档](Loon/Docs/xianyu.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Xianyu_remove_ads.lpx) |
+| [高德地图](Loon/Amap_remove_ads.lpx) | 开屏、信息流、搜索、打车页优惠券活动、地点详情推广 | [文档](Loon/Docs/amap.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Amap_remove_ads.lpx) |
+| [航旅纵横](Loon/umetrip.plugin) | 开屏、首页、个人页与行程页推广 | [文档](Loon/Docs/umetrip.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/umetrip.plugin) |
+| [好轻](Loon/Haoqing_remove_ads.lpx) | 开屏、轮播、横幅、商品推荐、悬浮推广、免费领会员活动、轻享付费入口 | [文档](Loon/Docs/haoqing.md) · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Haoqing_remove_ads.lpx) |
+| [悬浮时钟](Loon/FloatingClock_remove_ads.lpx) | 拦截推啊、Sigmob、1rtb、Tobid、字节、腾讯优量汇等广告服务，清空抢购事件 | [文档](Loon/Docs/floating-clock.md) · 域名规则影响其他 App · ✅ 已验证 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/FloatingClock_remove_ads.lpx) |
 
 ### 工具与其他
 
