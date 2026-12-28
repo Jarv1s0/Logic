@@ -9,41 +9,26 @@
 #!tag=去广告,小宇宙
 
 # 参考来源：ddgksf2013、fmz200（奶思）；在其规则基础上收紧路径并适配新版 Rewrite。
-# https://raw.githubusercontent.com/ddgksf2013/Rewrite/refs/heads/master/AdBlock/XiaoYuZhouAds.conf
-# https://raw.githubusercontent.com/fmz200/wool_scripts/main/Loon/plugin/split/partX/XiaoYuZhou.lpx
 # 按用户要求增加上游的 AI、相关单集及运营资源过滤；这些接口也包含非广告功能。
 
 [Rewrite]
-# AI 接口返回空字典，停用对应的单集总结及 AI 功能。
 response if ${url} ~= /^https?:\/\/api\.xiaoyuzhoufm\.com\/v\d+\/ai(?:\/|\?|$)/ then response.body.mock("json", `{}`, 200)
 
-# 沿用上游 list 前缀范围，包含 list-missed；仅清空成功响应中的数据数组。
 response if ${request.method} == "POST" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v1\/(?:related-episode|operation-resource)\/list/ && ${response.status} == 200 then response.json.jq("if (.data | type) == \"array\" then .data = [] else . end")
 
-# 保留 membership/platform/app-entry 原始响应，使我的页面 Plus 入口正常跳转。
-# 关闭付费会员引导，并防御性关闭相关推荐、播放列表推荐与推送授权引导开关
-# （2026-12-28 真机抓包中后三者服务端已为 false，强制关闭可防灰度翻转）。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v1\/user-config\/get\/?(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if type == \"object\" then if (.showPayPodcastMembershipGuide | type) == \"boolean\" then .showPayPodcastMembershipGuide = false else . end | if (.enableRelatedEpisodeRecommend | type) == \"boolean\" then .enableRelatedEpisodeRecommend = false else . end | if (.enablePlaylistRecommend | type) == \"boolean\" then .enablePlaylistRecommend = false else . end | if (.enablePlaylistRecommendAutoplay | type) == \"boolean\" then .enablePlaylistRecommendAutoplay = false else . end | if (.enablePushAuthGuide | type) == \"boolean\" then .enablePushAuthGuide = false else . end else . end")
 
-# HAR 确认的品牌专题、外链和赞助展示字段；保留节目配置及其他全局设置。
-# 2026-12-28 真机抓包新增：会员弹窗阈值调至极大值近似禁用，删除运营活动配置。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v1\/app-config\/get\/?(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if type == \"object\" then (if (.customizedShows | type) == \"array\" then .customizedShows |= map(if type == \"object\" then del(.brandTopic, .brandLink, .sponsorOnDetailPage) else . end) else . end) | (if (.membershipPopupThresholdOnShownotes | type) == \"number\" then .membershipPopupThresholdOnShownotes = 999999 else . end) | del(.story2026campaign) else . end")
 
-# 发现页活动图标及跳转是独立接口，清空其入口数据。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v1\/discovery-tab-icon\/get\/?(?:\?|$)/ then response.body.mock("json", `{"data":null}`, 200)
 
-# 仅删除运动电台顶部推广横幅，保留主题颜色及其他播放列表配置。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v1\/custom-playlist\/config\/get\/?(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if (.data.sportsRadio | type) == \"object\" then del(.data.sportsRadio.topBanner) else . end")
 
-# 专用接口返回空 JSON；不匹配普通搜索、其他 category 接口或相似路径。
-# 方法按 2026-12-28 真机抓包确认：开屏与每日建议为 POST，搜索推广为 GET。
 response if ${request.method} == "POST" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v\d+\/(?:flash-screen\/list|category\/list-daily-suggestion)\/?(?:\?|$)/ then response.body.mock("json", `{}`, 200)
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v\d+\/search\/(?:get-express|get-preset)\/?(?:\?|$)/ then response.body.mock("json", `{}`, 200)
 
-# 仅在成功响应的 data 为数组时过滤上游标记的推广类型，保留其他条目及未知结构。
 response if ${request.method} == "POST" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v\d+\/discovery-feed\/list\/?(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if (.data | type) == \"array\" then .data |= map(select(.type != \"DISCOVERY_HEADER\" and .type != \"DISCOVERY_BANNER\")) else . end")
 
-# 发现页 V3：只移除明确标注广告的横幅条目；保留顶部导航、未标广告的横幅和分页。
 response if ${request.method} == "POST" && ${url} ~= /^https:\/\/api\.xiaoyuzhoufm\.com\/v1\/tab\/discovery\/list\/?(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if type != \"object\" then . elif (.data | type) == \"array\" then .data |= map(if type != \"object\" then . elif .type == \"DISCOVERY_BANNER\" and (.data | type) == \"array\" then .data |= map(select(if type == \"object\" then .showAdIndicator != true else true end)) | select(.data | length > 0) else . end) else . end")
 
 [MitM]

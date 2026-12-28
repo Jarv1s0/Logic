@@ -9,7 +9,6 @@
 #!version=20261105-1
 # 来源：https://github.com/fmz200/wool_scripts/blob/4b7830670baf235ed945085cb926dc499cf619e0/Loon/plugin/blockAdsV2.plugin
 # GPL-3.0；许可证见 Script/Umetrip/LICENSE
-# 本地适配于 2026-11-02：转换为 Loon 分节语法，修正协议和域名匹配边界。
 
 # 规则识别参考：https://github.com/xingjiu29/Umetrip（umetrip.js v=4）
 
@@ -21,7 +20,6 @@ DOMAIN,analytics.umetrip.com,REJECT
 request if ${url} ~= /^https:\/\/oss\.umetrip\.com\/fs\/advert\/polite/i then reject(404)
 request if ${url} ~= /^https?:\/\/(discardrp|startup)\.umetrip\.com\/gateway\/api\/umetrip\/native/i then reject(404)
 
-# 会员权益图片及会员推广素材
 request if ${url} ~= /^https:\/\/oss\.umetrip\.com\/fs\/(equityCenter\/static|membership\/rights)\//i then reject(404)
 
 [Script]

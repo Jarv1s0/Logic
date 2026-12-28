@@ -8,12 +8,10 @@
 #!tag=去广告,好轻
 
 [Rule]
-# 抓包确认使用的第三方广告竞价与广告位服务；域名规则对其他 App 也生效。
 DOMAIN, adx.anythinktech.com, REJECT
 DOMAIN, apiv4.anythinktech.com, REJECT
 
 [Rewrite]
-# 专用广告接口：按抓包中的响应结构生成空数据，不向上游请求广告。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/ad-api\/ios\/ad\/launcher\.json(?:\?|$)/ then response.body.mock("json", `{"result":{"code":0,"msg":"OK","msgcn":"OK"},"data":{"launchers":[],"thirdPartyAd":{"switchOn":0,"showIntervalTime":1200}}}`, 200)
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/ad-api\/ios\/ad\/counter\/getAdSetting\.json(?:\?|$)/ then response.body.mock("json", `{"result":{"code":0,"msg":"OK","msgcn":"OK"},"data":{"remainingTimes":0,"switchOn":0}}`, 200)
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/ad-api\/ios\/ad\/feed\.json(?:\?|$)/ then response.body.mock("json", `{"result":{"code":0,"msg":"OK","msgcn":"OK"},"data":{"feeds":[]}}`, 200)
@@ -22,16 +20,11 @@ response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/(?:sq\.iyunmai\.com\/api\/ios\/adlunbo\/list|restapi\.iyunmai\.com\/(?:community\/ios\/ad\/commentsHome|appapi\/ios\/tips\/list_dock))\.json(?:\?|$)/ then response.body.mock("json", `{"result":{"code":0,"msg":"OK","msgcn":"OK"},"data":[]}`, 200)
 response if ${request.method} == "POST" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/ad-api\/ios\/ad\/statistic\.d(?:\?|$)/ then response.body.mock("json", `{"result":{"code":0,"msg":"OK","msgcn":"OK"},"data":null}`, 200)
 
-# 混合响应：仅处理成功响应和已确认的数据类型，保留错误及未知结构。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/appapi\/ios\/ad\/listByPositions\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if .result.code == 0 and (.data.positions | type) == \"array\" then .data.positions |= map(if (.ads | type) == \"array\" then .ads = [] else . end) else . end")
-# 首页 moduleType=210 为抓包中的商品推荐，保留其他模块及排序信息。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/apisvr\.iyunmai\.com\/api\/ios\/first-page-module\/v3\/get\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if .result.code == 0 and (.data.moduleList | type) == \"array\" then .data.moduleList |= map(select(.moduleType != 210)) else . end")
-# 首页 tips 混有健康文章，只移除指向有赞商城的条目。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/api\/ios\/tips\/getFirstPageTips\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if .result.code == 0 and (.data | type) == \"array\" then .data |= map(select(((.schema // \"\") | startswith(\"haoqing://youzan?\")) | not)) else . end")
 
-# 活动列表：移除分享好评免费领会员等运营活动，保留其他活动。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/restapi\.iyunmai\.com\/activity\/ios\/list_home\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if .result.code == 0 and (.data | type) == \"array\" then .data |= map(select(((.activityName // \"\") | test(\"免费领会员|分享.*好评\")) | not)) else . end")
-# 首页中间菜单：移除轻享付费功能入口，保留免费功能。
 response if ${request.method} == "GET" && ${url} ~= /^https:\/\/apisvr\.iyunmai\.com\/api\/ios\/first-page-module\/center_menu\.json(?:\?|$)/ && ${response.status} == 200 then response.json.jq("if (.data | type) == \"array\" then .data |= map(select(.subscriptTxt1 != \"轻享\")) else . end")
 
 [MitM]

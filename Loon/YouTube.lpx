@@ -10,7 +10,6 @@
 #!raw-url = https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/YouTube.lpx
 
 # 上游来源：https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/Plugins/YouTube.lpx
-# 保留原播放与频道处理，合并 YouTube Clean 1.2.12 的广告模板、底栏及字幕模块。
 # 来源、固定版本及构建方式见 Loon/Script/YouTube/SOURCE.md。
 
 [Argument]
@@ -32,47 +31,31 @@ log_level = select,"info","debug","warn","error",tag=日志级别,desc=info 保�
 capture_budget = select,"32","16","64",tag=日志容量（MB）,desc=达到上限后停止记录并保留已有样本；导出后请清空日志
 
 [Rule]
-# 强制 API 与播放协商从 QUIC 回退到 TCP，供 MITM 和脚本处理；不拦截媒体响应体。
 AND,((DOMAIN,youtubei.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 AND,((DOMAIN,youtubei-att.googleapis.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
-# 按 QUIC 协议匹配 googlevideo 域名及其子域名，并以 UDP/443 规则兜底。
 AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN-SUFFIX,googlevideo.com),(PROTOCOL,UDP),(DEST-PORT,443)),REJECT
 
 [Rewrite]
-# 仅对 YouTube 应用的 initplayback POST 返回 Loon 内置空白视频；不读取响应体，不影响常规媒体。
-# 上游更新于 2026-10-05，替代已失败的 HTTP 204 实验；播放回退恢复仍需真机验证。
 request if ${url} ~= /^https:\/\/[a-z0-9-]+\.googlevideo\.com\/initplayback(?:\?[^#]*)?$/i && ${request.method} == "POST" && ${request.header['User-Agent']} ~= /(?:^|\s)com\.google\.ios\.youtube\//i then reject_video(200)
-# 仅修改响应头：清除媒体源的备用连接提示，减少拦截 QUIC 后的重试。
-# 上游更新于 2026-10-05；实际启动延迟仍需真机验证，客户端可能使用其他 HTTP/3 发现方式。
 response if ${url} ~= /^https:\/\/(?:[\w-]+\.)*googlevideo\.com(?::443)?\//i then response.header.set("Alt-Svc", "clear")
 
 [Script]
-# 同一请求仅命中一个入口；字幕不再改写 tlang，改为处理原字幕响应。
 request if ${url} ~= /^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:browse|next|search|guide|navigation\/resolve_url)(?:\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/feed-request.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${hide_upload}, ${hide_bottom_shorts}}) with requires_body=false, timeout=10, tag="YouTube 信息流请求与导航缓存"
 response if ${url} ~= /^https:\/\/(?:www\.|m\.)?youtube\.com\/api\/timedtext\?[^#]+$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/caption.min.js", {${translation_enabled}, ${translation_target}, ${translation_bilingual}, ${caption_layout}, ${log_enabled}}) with requires_body=true, binary_body_mode=true, timeout=8, enable=${translation_enabled}, tag="YouTube 双语字幕与换行"
-# 独立刷新频道列表缓存；信息流脚本仅读取缓存，不等待远程下载。
-# 上游更新于 2026-10-07。
 cron "0 * * * *" then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/channels.min.js", {${blocked_channels_url}}) with timeout=10, tag="YouTube 定时更新屏蔽频道"
 generic then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/channels.min.js", {${blocked_channels_url}}) with timeout=10, tag="YouTube 更新屏蔽频道", img_url="person.crop.circle.badge.xmark.system"
-# 仅在明确开启日志和画质研究时读取 videoplayback POST；不匹配空白初始化视频。
-# 上游更新于 2026-10-07；必须位于常规日志规则之前，默认不缓冲请求体。
 request if ${url} ~= /^https:\/\/[\w-]+\.googlevideo\.com\/videoplayback(?:\?[^#]*)?$/i && ${request.method} == "POST" && ${log_enabled} == true && ${quality_research} == true then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/logger.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${quality_research}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 画质研究请求采样"
 request if ${url} ~= /^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:reel\/reel_watch_sequence)(?:\?[^#]*)?$|^https:\/\/[\w-]+\.googlevideo\.com\/videoplayback\?[^#]*$|^http:\/\/youtube-logs\.invalid(?::80)?(?:\/[^#]*)?$|^https:\/\/[\w-]+\.googlevideo\.com\/initplayback(?:\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/logger.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${background_playback}, ${media_capture_mode}, ${quality_research}}) with requires_body=false, timeout=10, enable=${log_enabled}, tag="YouTube 日志与导出"
 request if ${url} ~= /^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.)?youtube\.com)\/youtubei\/v1\/log_event(?:\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/config-request.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${playback_region}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 配置请求处理"
-# 媒体采样由日志总开关控制；关闭后 headers 和 full 均不运行。已保存的模式不代表正在采样。
-# 完整采样需在接收响应体前选定；每个响应仅运行首条匹配脚本。默认响应头规则不传入 full，避免误读响应体。
 response if ${url} ~= /^https:\/\/[\w-]+\.googlevideo\.com\/(?:videoplayback|initplayback)(?:\?[^#]*)?$/i && ${log_enabled} == true && ${media_capture_mode} == "full" then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/logger.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${media_capture_mode}}) with requires_body=true, binary_body_mode=true, timeout=30, tag="YouTube 完整媒体开发采样"
 response if ${url} ~= /^https:\/\/[\w-]+\.googlevideo\.com\/(?:videoplayback|initplayback)(?:\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/logger.min.js", {${log_enabled}, ${log_level}, ${capture_budget}}) with requires_body=false, timeout=10, enable=${log_enabled}, tag="YouTube 媒体响应日志"
 response if ${url} ~= /^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.)?youtube\.com)\/youtubei\/v1\/(?:config|log_event)(?:\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/config.min.js", {${log_enabled}, ${log_level}, ${capture_budget}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube Onesie 配置缓存"
 
 request if ${url} ~= /^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(?:player|get_watch)(?:\?[^#]*)?$|^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/player\/ad_break(?:\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/playback-request.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${playback_region}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 播放请求与广告配置处理"
 
-# 同时清理 iOS 应用的 Protobuf 搜索响应中的赞助结果及其分隔线；上游更新于 2026-10-17。
 response if ${url} ~= /^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(browse|next|search|guide|navigation\/resolve_url)(\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/feed.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${hide_home_shorts}, ${blocked_channels}, ${blocked_channels_url}, ${hide_upload}, ${hide_bottom_shorts}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 信息流广告与底栏处理"
 response if ${url} ~= /^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/(player|get_watch)(\?[^#]*)?$|^https:\/\/(?:youtubei(?:-att)?\.googleapis\.com|(?:www\.|m\.|music\.)?youtube\.com)\/youtubei\/v1\/reel\/reel_watch_sequence(?:\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/YouTube/playback-response.min.js", {${log_enabled}, ${log_level}, ${capture_budget}, ${background_playback}, ${quality_research}}) with requires_body=true, binary_body_mode=true, timeout=10, tag="YouTube 播放响应与后台播放"
 
 [Mitm]
 hostname = youtubei.googleapis.com, youtubei-att.googleapis.com, youtube.com, www.youtube.com, m.youtube.com, music.youtube.com, *.googlevideo.com
-# 关闭日志后，初始化和常规媒体响应均不运行响应体采样脚本；初始化 POST 使用原生空白视频重写，常规播放请求仍清理广告协商。
-# googlevideo 的 UDP 连接仅回退为 TCP，常规 videoplayback 媒体请求仍放行。

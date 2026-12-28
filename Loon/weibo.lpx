@@ -14,9 +14,7 @@
 simpleMode = switch,true,tag=界面精简
 homeAutoRefresh = switch,true,tag=首页自动刷新
 
-# 业务与开屏响应由本仓库独立净化，不注入设置入口；行为与验证边界见 Docs/weibo.md。
 [Rule]
-# 微博业务直连；拒绝 QUIC 后回退至可 MitM 的 HTTP/2。
 AND,((DOMAIN-SUFFIX,weibo.cn),(PROTOCOL,QUIC)),REJECT
 AND,((DOMAIN-SUFFIX,weibo.com),(PROTOCOL,QUIC)),REJECT
 DOMAIN-SUFFIX,weibo.cn,DIRECT
@@ -34,7 +32,6 @@ response if ${url} ~= /^https?:\/\/(?:sdkapp\.uve\.weibo\.com\/interface\/sdk\/s
 response if ${url} ~= /^https?:\/\/dp\.im\.weibo\.cn\/entrance(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261217104935") with requires_body=true, timeout=60, tag="微博发现群入口净化"
 request if ${url} ~= /^https?:\/\/ai\.s\.weibo\.com\/api\/chat\/pm\/preload\.json(?:[?#]|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261217104935") with requires_body=false, timeout=60, tag="微博智搜预载本地应答"
 
-# 轻享版与官方主版共用唯一运行脚本。
 request if ${url} ~= /^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?(?:[^&]*&)*a=simple_setting(?:&|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261217104935") with requires_body=false, timeout=60, tag="微博轻享版极简本地保存"
 response if ${url} ~= /^https?:\/\/weibointl\.api\.weibo\.c(n|om)\/portal\.php\?(?:[^&]*&)*a=(?:open_app|get_searching_info|search_topic|get_coopen_ads|trends|user_center|simple|discover_all|appicon|iconstyle|icon|skin)(?:&|$)/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Weibo/weibo.js?v=20261217104935") with requires_body=true, timeout=60, tag="微博轻享版净化"
 

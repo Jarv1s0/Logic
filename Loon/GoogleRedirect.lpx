@@ -8,8 +8,6 @@
 #!loon_version=3.5.1(998)
 #!date=2026-11-04 12:17:13
 
-# 仅处理首页、/search 和 /webhp；不匹配账户、地图等其他路径或子域名。
-# 目标不包含 www.google.com，避免本插件产生重定向循环。
 [Rewrite]
 request if ${url} ~= /^https?:\/\/(?:www\.)?(?:g\.cn|google\.(?:cn|com\.hk|co\.jp|co\.uk|fr|de|com\.tw|com\.sg|com\.au|co\.kr|co\.in|ca))((?:\/(?:search|webhp)?)?(?:\?[^#]*)?)$/ as google then redirect(302, "https://www.google.com${google.1}")
 

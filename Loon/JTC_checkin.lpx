@@ -8,10 +8,7 @@
 #!raw-url = https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/JTC_checkin.lpx
 #!date = 2026-12-28 17:41:00
 
-# 脚本路径：Loon/Script/JTC/jtc.js（基于本地 Loon 版优化，修复超时单位、游客态抓包污染与 signStatus=2 误判）
 # 参考来源：https://raw.githubusercontent.com/Tag36/Surge/refs/heads/main/jtc.sgmodule
-# 首次使用：保持 capture 开启并用微信打开「捷停车」小程序，抓到有效登录态后建议关闭 capture。
-# 登录态保存在持久化存储键 jtc_data 中；默认仅做签到与浏览任务，看视频有封号风险，保持 videoMax=0。
 
 [Argument]
 capture = switch,true,tag=抓包开关,desc=开启后拦截 www.jslife.com.cn/wxhttp/ 响应并自动保存有效登录态到 jtc_data；抓取成功后建议关闭
