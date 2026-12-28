@@ -14,20 +14,14 @@
 
 > 只做覆写，不含节点。先导入自己的订阅，再在「覆写 / 脚本」入口加载。
 
-| 配置 | 形式 | 策略组 | 特点 |
-| :--- | :--- | :--- | :--- |
-| [Overwrite.js](Clash/configs/Overwrite.js) | JS 脚本 | 动态 | 按可用地区数自动切换单组 / 多组；含个人域名与 Windows 进程规则 |
-| [Overwrite.yaml](Clash/configs/Overwrite.yaml) | YAML | 多组 | `Proxy` / `Google` / `AI` / `Games` / `GitHub` / `Telegram` / `Fallback` + 地区组 |
-| [OneOverwrite.yaml](Clash/configs/OneOverwrite.yaml) | YAML | 单组 | 仅 `Proxy` 一组，适合轻量使用 |
+| 配置 | 形式 | 策略组 | 特点 | 安装 |
+| :--- | :--- | :--- | :--- | :--- |
+| [Overwrite.js](Clash/configs/Overwrite.js) | JS 脚本 | 动态 | 按可用地区数自动切换单组 / 多组；含个人域名与 Windows 进程规则 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/Overwrite.js) |
+| [Overwrite.yaml](Clash/configs/Overwrite.yaml) | YAML | 多组 | `Proxy` / `Google` / `AI` / `Games` / `GitHub` / `Telegram` / `Fallback` + 地区组 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/Overwrite.yaml) |
+| [OneOverwrite.yaml](Clash/configs/OneOverwrite.yaml) | YAML | 单组 | 仅 `Proxy` 一组，适合轻量使用 | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/OneOverwrite.yaml) |
 
 <details>
-<summary>Raw 地址与使用说明</summary>
-
-```text
-https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/Overwrite.js
-https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/Overwrite.yaml
-https://raw.githubusercontent.com/Jarv1s0/Logic/master/Clash/configs/OneOverwrite.yaml
-```
+<summary>使用说明</summary>
 
 1. 在客户端先导入自己的节点或订阅。
 2. 在**覆写 / 脚本**入口加载对应文件，不要当作完整配置直接运行。
