@@ -1,11 +1,12 @@
 #!name = 捷停车签到
 #!desc = 捷停车小程序每日签到、浏览找优惠与浏览车位优选；默认关闭看视频任务。已适配 Loon 超时与参数传递，过滤游客态抓包。
 #!author = Tag36, Jarv1s0
+#!icon = https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Icon/JTC.png
 #!tag = 签到, 捷停车
 #!loon_version = 3.5.1(983)
 #!homepage = https://github.com/Jarv1s0/Logic/tree/master/Loon
 #!raw-url = https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/JTC_checkin.lpx
-#!date = 2026-12-28 10:49:20
+#!date = 2026-12-28 17:41:00
 
 # 脚本路径：Loon/Script/JTC/jtc.js（基于本地 Loon 版优化，修复超时单位、游客态抓包污染与 signStatus=2 误判）
 # 参考来源：https://raw.githubusercontent.com/Tag36/Surge/refs/heads/main/jtc.sgmodule
