@@ -1,6 +1,6 @@
 # 哔哩哔哩增强
 
-- 插件：[`bilibili.lpx`](../bilibili.lpx)，要求 iOS/iPadOS 15、Loon 3.5.1(992) 或更高，启用 MITM 并信任证书。
+- 插件：[`bilibili.lpx`](../bilibili.lpx)，要求 iOS/iPadOS 15、Loon 3.5.1(998) 或更高，启用 MITM 并信任证书。
 - [安装直链](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/bilibili.lpx)。
 - 上游：[kokoryh/Sparkle](https://github.com/kokoryh/Sparkle)。文件使用 GPL-3.0，许可证见 [`LICENSE`](../Script/Bilibili/LICENSE)。
 

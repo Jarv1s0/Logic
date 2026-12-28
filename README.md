@@ -51,7 +51,7 @@
 | [Google 搜索重定向](Loon/GoogleRedirect.lpx) | 将指定 Google 地区域名的首页与搜索入口跳转至 `www.google.com`；[文档](Loon/Docs/google-redirect.md) | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/GoogleRedirect.lpx) |
 | [Fine Pro](Loon/FinePro.lpx) | 修改订阅信息响应；直接引用上游脚本，内容随上游变动；[文档](Loon/Docs/fine-pro.md) | [Raw](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/FinePro.lpx) |
 
-最低 Loon 版本：多数插件 3.5.1 (983)；哔哩哔哩 3.5.1 (992)；小宇宙、闲鱼、好轻、悬浮时钟、Google 重定向 3.5.1 (998)。
+最低 Loon 版本：3.5.1(998)。
 
 ## ⚠️ 说明
 

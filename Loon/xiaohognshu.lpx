@@ -4,7 +4,7 @@
 #!homepage = https://github.com/Jarv1s0/Logic/blob/master/Loon/Docs/xiaohongshu.md
 #!icon = https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Icon/Xiaohongshu.png
 #!date = 2026-12-28 17:44:00
-#!loon_version=3.5.1(983)
+#!loon_version=3.5.1(998)
 
 [Argument]
 xhs_enable = switch,true,tag=小红书脚本开关

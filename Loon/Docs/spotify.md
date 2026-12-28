@@ -1,6 +1,6 @@
 # Spotify 插件
 
-适配范围：Spotify 9.1.98+，Loon 3.5.1 (983) 及以上版本；未完成真机验证。入口为 [Spotify.lpx](../Spotify.lpx)，需启用 MitM 并信任证书。
+适配范围：Spotify 9.1.98+，Loon 3.5.1(998) 及以上版本；未完成真机验证。入口为 [Spotify.lpx](../Spotify.lpx)，需启用 MitM 并信任证书。
 
 ## 自动适配
 

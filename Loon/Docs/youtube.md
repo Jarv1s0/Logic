@@ -1,6 +1,6 @@
 # YouTube 插件
 
-- 插件：[`YouTube.lpx`](../YouTube.lpx)，要求 Loon 3.5.1(983) 或更高，启用 MITM 并信任证书。
+- 插件：[`YouTube.lpx`](../YouTube.lpx)，要求 Loon 3.5.1(998) 或更高，启用 MITM 并信任证书。
 - [安装直链](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/YouTube.lpx)。
 - 固定版本、源码、许可与构建说明见 [`SOURCE.md`](../Script/YouTube/SOURCE.md)。
 

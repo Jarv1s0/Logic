@@ -6,7 +6,7 @@
 #!tag=Enhancement
 #!system=iOS,iPadOS
 #!system_version=15
-#!loon_version=3.5.1(992)
+#!loon_version=3.5.1(998)
 #!icon=https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/Bilibili.png
 
 [Argument]

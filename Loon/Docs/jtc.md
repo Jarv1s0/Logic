@@ -1,6 +1,6 @@
 # 捷停车签到
 
-- 插件：[`JTC_checkin.lpx`](../JTC_checkin.lpx)，要求 Loon 3.5.1(983) 或更高，启用 MitM 并信任证书。
+- 插件：[`JTC_checkin.lpx`](../JTC_checkin.lpx)，要求 Loon 3.5.1(998) 或更高，启用 MitM 并信任证书。
 - [安装直链](https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/JTC_checkin.lpx)。
 
 ## 使用方式
