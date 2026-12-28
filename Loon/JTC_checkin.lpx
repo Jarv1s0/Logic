@@ -1,0 +1,27 @@
+#!name = 捷停车签到
+#!desc = 捷停车小程序每日签到、浏览找优惠与浏览车位优选；默认关闭看视频任务。已适配 Loon 超时与参数传递，过滤游客态抓包。
+#!author = Tag36, Jarv1s0
+#!tag = 签到, 捷停车
+#!loon_version = 3.5.1(983)
+#!homepage = https://github.com/Jarv1s0/Logic/tree/master/Loon
+#!raw-url = https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/JTC_checkin.lpx
+#!date = 2026-12-28 10:49:20
+
+# 脚本路径：Loon/Script/JTC/jtc.js（基于本地 Loon 版优化，修复超时单位、游客态抓包污染与 signStatus=2 误判）
+# 参考来源：https://raw.githubusercontent.com/Tag36/Surge/refs/heads/main/jtc.sgmodule
+# 首次使用：保持 capture 开启并用微信打开「捷停车」小程序，抓到有效登录态后建议关闭 capture。
+# 登录态保存在持久化存储键 jtc_data 中；默认仅做签到与浏览任务，看视频有封号风险，保持 videoMax=0。
+
+[Argument]
+capture = switch,true,tag=抓包开关,desc=开启后拦截 www.jslife.com.cn/wxhttp/ 响应并自动保存有效登录态到 jtc_data；抓取成功后建议关闭
+doBrowse = switch,true,tag=浏览任务,desc=每日执行「浏览找优惠」与「浏览车位优选」任务
+videoMax = input,"0",tag=看视频次数上限,desc=填写非负整数；0 为关闭（上游提示看视频有封号风险，按需开启）
+notify = switch,true,tag=结果通知,desc=抓包保存成功及每日任务结束时推送系统通知
+debugTasks = switch,false,tag=任务明细日志,desc=在 Loon 脚本日志中打印任务列表明细与模拟坐标，仅排查问题时开启
+
+[Script]
+cron "32 8 * * *" then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/JTC/jtc.js?v=20261228-1", {${doBrowse}, ${videoMax}, ${notify}, ${debugTasks}}) with timeout=300, tag="捷停车签到"
+response if ${url} ~= /^https?:\/\/www\.jslife\.com\.cn\/wxhttp\//i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/JTC/jtc.js?v=20261228-1", {${capture}, ${notify}}) with requires_body=true, timeout=20, enable=${capture}, tag="捷停车抓token"
+
+[Mitm]
+hostname = www.jslife.com.cn

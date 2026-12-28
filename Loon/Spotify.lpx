@@ -1,0 +1,59 @@
+#!name = Spotify
+#!desc = 适配 Spotify 9.1.98+，移除音频广告、首页推广、搜索广告和播放页推广。未完成真机验证。
+#!openUrl = https://loon-plugins.vercel.app
+#!author = app2smile, devchristian1337, Auto-001, Jarv1s0
+#!tag = Spotify, AdBlock, Premium
+#!loon_version = 3.5.1(983)
+#!homepage = https://github.com/Jarv1s0/Logic/tree/master/Loon
+#!icon = https://raw.githubusercontent.com/devchristian1337/loon-plugins/refs/heads/main/App-Icons/spotify.png
+#!date = 2026-12-17 10:36:29
+
+# 上游来源：https://github.com/devchristian1337/loon-plugins/tree/7ae0a25b2de75746dc602bfa890b9737d3847a9f
+# 新接口适配来源：https://github.com/Auto-001/QX---/blob/main/spotify-qx.js
+# 广告相关脚本继续沿用；配置处理统一由 spot-proto.js 承接，历史配置脚本保留但不再调用。
+
+[Rule]
+AND,((DOMAIN-SUFFIX, spotify.com), (PROTOCOL, QUIC)),REJECT
+
+DOMAIN,aet.spotify.com,REJECT
+DOMAIN,ads.spotify.com,REJECT
+DOMAIN,ads-fa.spotify.com,REJECT
+DOMAIN,adeventtracker.spotify.com,REJECT
+DOMAIN,adstats.spotify.com,REJECT
+DOMAIN,analytics.spotify.com,REJECT
+DOMAIN,tracking.spotify.com,REJECT
+DOMAIN,log.spotify.com,REJECT
+DOMAIN,sponsored-recommendations.spotify.com,REJECT
+DOMAIN,redirect.spotify.net,REJECT
+
+[Rewrite]
+# 保留本仓库已确认的音频、赞助及 Adform 广告拦截规则。
+request if ${url} ~= /^https:\/\/(?:[a-z0-9]+-spclient|spclient\.wg)\.spotify\.com(?::443)?\/ad-logic\/(?:prefetch|state\/config)(?:\?.*)?$/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/(?:[a-z0-9]+-spclient|spclient\.wg)\.spotify\.com(?::443)?\/ads\/v2\/config(?:\?.*)?$/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/(?:[a-z0-9]+-spclient|spclient\.wg)\.spotify\.com(?::443)?\/ads\/v3\/ads(?:\?.*)?$/ then reject(404)
+request if ${url} ~= /^https:\/\/(?:[a-z0-9]+-spclient|spclient\.wg)\.spotify\.com(?::443)?\/sponsoredplaylist\/v1\/sponsored(?:\?.*)?$/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/(?:[a-z0-9]+-spclient|spclient\.wg)\.spotify\.com(?::443)?\/podcast-ap4p\/leavebehinds\/ads(?:\?.*)?$/ then reject_dict(200)
+request if ${url} ~= /^https:\/\/asia\.adform\.net(?::443)?\/(?:C|adfserve)\/.*$/ then reject(404)
+# 艺人页与专辑页使用 iPad 布局。
+request if ${url} ~= /^https:\/\/(?:[\w-]+-spclient|spclient\.wg)\.spotify\.com(?::443)?(\/(?:artistview\/v1\/artist|album-entity-view\/v2\/album)\/.*[?&]platform=)iphone((?:&.*)?$)/ as view then url.replace("https://spclient.wg.spotify.com${view.1}ipad${view.2}")
+# 新旧配置接口都清理条件缓存头，避免 304 响应绕过修改。
+request if ${url} ~= /^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize|remote-config-resolver\/v\d+\/configuration|nebula\/v\d+\/configuration\/attributes)(?:\?[^#]*)?$/i then request.header.del("if-none-match")
+request if ${url} ~= /^https:\/\/(spclient\.wg|.*-spclient)\.spotify\.com(:443)?\/pendragon/i then reject_dict(200)
+
+# Hide the discovery feed on the Now Playing screen (personal preference)
+request if ${url} ~= /^https:\/\/(spclient\.wg|.*-spclient)\.spotify\.com(:443)?\/watch-feed-entrypoints\/v.\/discovery-from-seed/i then reject_dict(200)
+
+# Hide the membership info in Settings (display only, can be removed)
+request if ${url} ~= /^https:\/\/.*-spclient\.spotify\.com(:443)?\/pam-view-service\//i then reject_dict(200)
+
+# Block the AI DJ URL
+request if ${url} ~= /37i9dQZF1EYkqdzj48dyYq/i then reject_dict(200)
+
+[Mitm]
+hostname = spclient.wg.spotify.com, *spclient.spotify.com, asia.adform.net
+
+[Script]
+response if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/browsita\/v.\/browse/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Spotify/spot-NoSearchAd.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="Spotify search ads"
+response if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/casita\/v.\/home\//i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Spotify/spot-NoHomeAd.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="Spotify home ads"
+response if ${url} ~= /^https:\/\/(spclient\.wg\.spotify\.com|.*-spclient\.spotify\.com(:443)?)\/scrollsita\/v.\/scroll\/spotify/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Spotify/spot-NoScrollAd.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="Spotify scroll ads"
+response if ${url} ~= /^https:\/\/(?:spclient\.wg|[\w-]+-spclient)\.spotify\.com(?::443)?\/(?:bootstrap\/v1\/bootstrap|user-customization-service\/v1\/customize|remote-config-resolver\/v\d+\/configuration|nebula\/v\d+\/configuration\/attributes)(?:\?[^#]*)?$/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Spotify/spot-proto.js") with requires_body=true, binary_body_mode=true, timeout=10, tag="Spotify protobuf"

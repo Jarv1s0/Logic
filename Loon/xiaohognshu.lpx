@@ -1,0 +1,40 @@
+#!name = 小红书净化增强
+#!desc = 移除开屏、信息流、搜索、详情和评论区广告。
+#!author = Jarv1s0
+#!date = 2026-11-04 12:17:13
+#!loon_version=3.5.1(983)
+
+[Argument]
+xhs_enable = switch,true,tag=小红书脚本开关
+
+[Rule]
+DOMAIN,apm-fe.xiaohongshu.com,REJECT
+DOMAIN,apm-native.xiaohongshu.com,REJECT
+DOMAIN,spider-tracker.xiaohongshu.com,REJECT
+DOMAIN,t3.xiaohongshu.com,REJECT
+DOMAIN,ads-img-qc.xhscdn.com,REJECT
+DOMAIN,ads-video-al.xhscdn.com,REJECT
+DOMAIN,ads-video-qc.xhscdn.com,REJECT
+DOMAIN,t-ads.xiaohongshu.com,REJECT
+DOMAIN-SUFFIX,miaozhen.com,REJECT
+DOMAIN-WILDCARD,ads-*.xhscdn.com,REJECT
+AND,((PROTOCOL,QUIC),(DOMAIN-SUFFIX,xiaohongshu.com)),REJECT
+
+[Rewrite]
+request if ${url} ~= /^https?:\/\/ci\.(xiaohongshu|rnote)\.com\/system_config\/watermark/i then reject_img(200)
+request if ${url} ~= /^https?:\/\/edith\.(xiaohongshu|rnote)\.com\/api\/(?:ads\/material\/guide|marketing\/box\/trigger|marketing\/box_trigger\/goods_search|marketing\/execution_strategy\/|marketing\/get_fixed_banner_of_benefits_claim|sns\/v\d+\/guide\/user_banner|sns\/v\d+\/surprisebox\/(?:get_style|open|submit_action)|usergrowth\/mallbanner)/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/www\.(xiaohongshu|rnote)\.com\/api\/(?:marketing\/box\/trigger|sns\/v\d+\/ads\/(?:apple\/record|resource))/i then reject_dict(200)
+request if ${url} ~= /^https?:\/\/referee\.xiaohongshu\.com\/v\d+\/(?:stateReport|third\/collect)/i then reject(404)
+
+[Script]
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/(?:homefeed|localfeed|followfeed|user\/followings\/followfeed)\?/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Xiaohongshu/xiaohongshu.js") with requires_body=true, timeout=60, tag="小红书信息流", enable=${xhs_enable}
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/note\/(?:imagefeed|videofeed|feed|live_photo\/save|video\/save)\??/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Xiaohongshu/xiaohongshu.js") with requires_body=true, timeout=60, tag="小红书下载与去水印", enable=${xhs_enable}
+response if ${url} ~= /^https?:\/\/(?:edith|rec|www|so)\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/search\/(?:banner|hot_list|hint|trending|notes)\??/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Xiaohongshu/xiaohongshu.js") with requires_body=true, timeout=60, tag="小红书搜索", enable=${xhs_enable}
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/system_service\/(?:config|splash_config)\??/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Xiaohongshu/xiaohongshu.js") with requires_body=true, timeout=60, tag="小红书开屏", enable=${xhs_enable}
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/note\/widgets\??/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Xiaohongshu/xiaohongshu.js") with requires_body=true, timeout=60, tag="小红书详情", enable=${xhs_enable}
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/note\/comment\/(?:list|sub_comments)\??/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Xiaohongshu/xiaohongshu.js") with requires_body=true, timeout=60, tag="小红书评论", enable=${xhs_enable}
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/recommend\/user\/follow_recommend\??/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Xiaohongshu/xiaohongshu.js") with requires_body=true, timeout=60, tag="小红书推荐", enable=${xhs_enable}
+response if ${url} ~= /^https?:\/\/edith\.(?:xiaohongshu|rnote)\.com\/api\/sns\/v\d+\/interaction\/comment\/video\/download\??/i then script("https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Script/Xiaohongshu/xiaohongshu.js") with requires_body=true, timeout=60, tag="小红书评论媒体去水印", enable=${xhs_enable}
+
+[MitM]
+hostname = edith.xiaohongshu.com,rec.xiaohongshu.com,www.xiaohongshu.com,so.xiaohongshu.com,ci.xiaohongshu.com,live-go.xiaohongshu.com,live-mall.xiaohongshu.com,live-room.xiaohongshu.com,referee.xiaohongshu.com,search.xiaohongshu.com,edith.rnote.com,rec.rnote.com,www.rnote.com,ci.rnote.com,so.rnote.com

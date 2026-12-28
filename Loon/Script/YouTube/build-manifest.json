@@ -1,0 +1,107 @@
+{
+  "feed.min.js": {
+    "bytes": 127562,
+    "sha256": "92a76f7ccba482322115fbea2848e3689e182f7d0ef199bfbc5051c9a9341658",
+    "modules": [
+      "src/legacy-runtime.mjs",
+      "src/legacy/response-YouTubeFeed.mjs",
+      "src/vendor/data.mjs",
+      "src/vendor/wire.mjs",
+      "src/vendor/protocol.mjs",
+      "src/vendor/elements.mjs",
+      "src/vendor/feed-envelope.mjs",
+      "src/vendor/edit.mjs",
+      "node_modules/fflate/esm/browser.js",
+      "src/vendor/body.mjs",
+      "src/settings.mjs",
+      "src/api.mjs",
+      "src/entries/feed.mjs"
+    ]
+  },
+  "feed-request.min.js": {
+    "bytes": 72775,
+    "sha256": "85716455a054cf7cc631f916ef26c60cbbf3938485190a586b0ea3d2d69880c7",
+    "modules": [
+      "src/legacy-runtime.mjs",
+      "src/legacy/request-YouTubeLogger.mjs",
+      "src/log-control.mjs",
+      "src/entries/feed-request.mjs"
+    ]
+  },
+  "playback-request.min.js": {
+    "bytes": 98029,
+    "sha256": "79b9b8d10f0f9a8b3fb0345c7594d07faf01f819fb7d1679c18aec8e47c5e76d",
+    "modules": [
+      "src/legacy-runtime.mjs",
+      "src/legacy/request-YouTubePlayback.mjs",
+      "src/legacy/request-YouTubeLogger.mjs",
+      "src/log-control.mjs",
+      "src/entries/playback-request.mjs"
+    ]
+  },
+  "playback-response.min.js": {
+    "bytes": 47683,
+    "sha256": "4f19310e696da0df486609cb36c5be2d783b6a02fb30bb75152d141e3d536959",
+    "modules": [
+      "src/legacy-runtime.mjs",
+      "src/legacy/response-YouTubePlayback.mjs",
+      "src/entries/playback-response.mjs"
+    ]
+  },
+  "config.min.js": {
+    "bytes": 26010,
+    "sha256": "9be9528aa6667b5c35d4c1dc77aa8cc8272f78b6743839853fad442a66894d42",
+    "modules": [
+      "src/legacy-runtime.mjs",
+      "src/legacy/request-YouTubeConfig.mjs",
+      "src/entries/config.mjs"
+    ]
+  },
+  "config-request.min.js": {
+    "bytes": 86525,
+    "sha256": "a81c101d127bba2b11a0fba6c82a31f9d4af36b32a2a73432f51333959c04262",
+    "modules": [
+      "src/legacy-runtime.mjs",
+      "src/legacy/request-YouTubeConfig.mjs",
+      "src/legacy/request-YouTubeLogger.mjs",
+      "src/log-control.mjs",
+      "src/entries/config-request.mjs"
+    ]
+  },
+  "logger.min.js": {
+    "bytes": 72516,
+    "sha256": "60ff71b888f10c435e004786ce154334f614f83de7adbb76d7cd081c4f2e54a2",
+    "modules": [
+      "src/legacy-runtime.mjs",
+      "src/legacy/request-YouTubeLogger.mjs",
+      "src/log-control.mjs",
+      "src/entries/logger.mjs"
+    ]
+  },
+  "channels.min.js": {
+    "bytes": 14888,
+    "sha256": "4e865ec2afd133ceeb2d436cc2dd7b93265ebd424f984d87a4f06af93f2e923d",
+    "modules": [
+      "src/legacy-runtime.mjs",
+      "src/legacy/request-YouTubeChannelList.mjs",
+      "src/entries/channels.mjs"
+    ]
+  },
+  "caption.min.js": {
+    "bytes": 39280,
+    "sha256": "4579bc4d4bcb5714257a05a0821bc6f207171c777e587eb127f91db54cbea22f",
+    "modules": [
+      "src/vendor/data.mjs",
+      "node_modules/fflate/esm/browser.js",
+      "src/vendor/wire.mjs",
+      "src/vendor/body.mjs",
+      "src/vendor/caption-layout.mjs",
+      "src/vendor/timeline.mjs",
+      "src/vendor/translation.mjs",
+      "src/vendor/captions.mjs",
+      "src/legacy-runtime.mjs",
+      "src/settings.mjs",
+      "src/entries/caption.mjs"
+    ]
+  }
+}
