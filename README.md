@@ -9,6 +9,8 @@ Clash/configs/   Mihomo 覆写脚本与 YAML 配置
 Loon/            Loon 插件入口（.lpx / .plugin）
 Loon/Script/     插件配套脚本与离线测试
 Loon/Docs/       各插件功能、参数与验证说明
+Loon/Icon/       插件图标（自托管，避免外部图床失效）
+scripts/         仓库维护脚本（上游同步、离线测试）
 ```
 
 ## Mihomo / Clash 覆写配置
@@ -39,6 +41,8 @@ Loon/Docs/       各插件功能、参数与验证说明
 
 在 Loon 插件管理中导入对应文件的 Raw 链接并启用。需要改写响应的插件必须开启 MitM 并安装信任证书。Loon 插件不能导入 Mihomo / Clash。
 
+部分插件图标自托管于 `Loon/Icon/`（官方 App Store 图标），不依赖外部图床。
+
 所有插件均使用新版 [Rewrite](https://nsloon.app/docs/Rewrite/rewrite_v2) / [Script](https://nsloon.app/docs/Script/script_v2) 语法，参数按[插件文档](https://nsloon.app/docs/Plugin/)配置。
 
 | 插件 | 最低 Loon 版本 | 处理范围 | 说明 |
@@ -48,11 +52,11 @@ Loon/Docs/       各插件功能、参数与验证说明
 | [哔哩哔哩](Loon/bilibili.lpx) | 3.5.1 (992) | 开屏、信息流、搜索、直播与评论区广告，首页及导航调整 | [同步机制与边界](Loon/Docs/bilibili.md)；GitHub Actions 定时三方合并上游 |
 | [YouTube](Loon/YouTube.lpx) | 3.5.1 (983) | 播放、信息流与搜索广告，双语字幕、底栏控制及频道屏蔽 | [功能、设置与来源](Loon/Docs/youtube.md) |
 | [Spotify](Loon/Spotify.lpx) | 3.5.1 (983) | 音频广告、首页、搜索及播放页推广，适配 Spotify 9.1.98+ | [适配说明](Loon/Docs/spotify.md)；未完成真机验证 |
-| [小宇宙](Loon/XiaoYuZhou.lpx) | 3.5.1 (998) | 开屏、搜索与首页推广、会员引导、AI 总结及运营资源，保留我的页 Plus 入口 | 参考 ddgksf2013、fmz200；含非广告调整，未完成真机验证 |
+| [小宇宙](Loon/XiaoYuZhou.lpx) | 3.5.1 (998) | 开屏、搜索与首页推广、会员引导与运营活动配置、相关推荐与播放列表推荐、推送授权引导，保留我的页 Plus 入口 | 参考 ddgksf2013、fmz200；含非广告调整，2026-12-28 真机抓包验证并优化 |
 | [闲鱼](Loon/Xianyu_remove_ads.lpx) | 3.5.1 (998) | 开屏、广告视频、首页、搜索、详情及我的页推广 | [安装与验证边界](Loon/Docs/xianyu.md)；未完成真机验证 |
-| [高德地图](Loon/Amap_remove_ads.lpx) | 3.5.1 (983) | 开屏、信息流、搜索、打车与地点详情推广 | [处理范围与来源](Loon/Docs/amap.md) |
+| [高德地图](Loon/Amap_remove_ads.lpx) | 3.5.1 (983) | 开屏、信息流、搜索、打车页优惠券活动组件与地点详情推广 | [处理范围与来源](Loon/Docs/amap.md)；2026-12-28 真机抓包验证 |
 | [航旅纵横](Loon/umetrip.plugin) | 3.5.1 (983) | 开屏、首页、个人页与行程页推广 | [处理范围与限制](Loon/Docs/umetrip.md) |
-| [好轻](Loon/Haoqing_remove_ads.lpx) | 3.5.1 (998) | 开屏、轮播、横幅、商品推荐、下拉广告与悬浮推广 | [处理范围与验证边界](Loon/Docs/haoqing.md) |
+| [好轻](Loon/Haoqing_remove_ads.lpx) | 3.5.1 (998) | 开屏、轮播、横幅、商品推荐、下拉广告、悬浮推广、免费领会员活动与轻享付费入口 | [处理范围与验证边界](Loon/Docs/haoqing.md)；2026-12-28 真机抓包验证 |
 | [悬浮时钟](Loon/FloatingClock_remove_ads.lpx) | 3.5.1 (998) | 拦截推啊、Sigmob、1rtb、Tobid、字节、腾讯优量汇等广告服务，清空抢购事件 | [影响范围与验证边界](Loon/Docs/floating-clock.md)；域名规则影响其他 App |
 | [Google 搜索重定向](Loon/GoogleRedirect.lpx) | 3.5.1 (998) | 将指定 Google 地区域名的首页与搜索入口跳转至 `www.google.com` | [支持域名与说明](Loon/Docs/google-redirect.md) |
 | [Fine Pro](Loon/FinePro.lpx) | 3.5.1 (983) | 修改订阅信息响应 | 直接引用上游脚本，内容会随上游变动 |
