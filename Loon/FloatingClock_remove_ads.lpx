@@ -1,8 +1,9 @@
 #!name=悬浮时钟去广告
 #!desc=拦截抓包确认的推啊、Sigmob、1rtb、Tobid、字节、腾讯优量汇等广告服务，清空抢购事件；域名规则也影响其他 App 对这些服务的访问。
 #!author=Jarv1s0
+#!icon=https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Icon/FloatingClock.png
 #!homepage=https://github.com/Jarv1s0/Logic/blob/master/Loon/Docs/floating-clock.md
-#!date=2026-12-28 17:39:00
+#!date=2026-12-28 17:40:00
 #!loon_version=3.5.1(998)
 #!tag=去广告,悬浮时钟
 
