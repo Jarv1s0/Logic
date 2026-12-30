@@ -1,7 +1,7 @@
 #!name=微博去广告&净化
 #!desc=官方主版为主，兼容轻享版；清理开屏、信息流、发现、详情（含品牌专区）、评论与个人页广告，保留评论气泡与会员装饰。推荐卡、投票入口和任务红包按固定规则净化，仅保留界面精简、首页自动刷新两个开关。
 #!author=Jarv1s0[https://github.com/Jarv1s0/Logic]
-#!homepage=https://github.com/Jarv1s0/Logic/tree/master/Loon
+#!homepage=https://github.com/Jarv1s0/Logic/blob/master/Loon/Docs/weibo.md
 #!icon=https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Weibo.png
 #!raw-url=https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/weibo.lpx
 #!tag = 去广告, 微博,

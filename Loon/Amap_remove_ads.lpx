@@ -1,5 +1,6 @@
 #!name = 高德地图净化
 #!desc = 移除开屏广告、首页信息流推广、搜索广告、打车推广和地点详情推广。
+#!homepage=https://github.com/Jarv1s0/Logic/blob/master/Loon/Docs/amap.md
 #!author = Jarv1s0
 #!icon = https://raw.githubusercontent.com/Jarv1s0/Logic/master/Loon/Icon/Amap.png
 #!date = 2026-12-28 17:57:00
