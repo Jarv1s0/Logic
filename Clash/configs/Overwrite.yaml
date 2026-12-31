@@ -152,8 +152,7 @@ BehaviorIP: &BehaviorIP { type: http, behavior: ipcidr, format: mrs, interval: 8
 
 rule-providers:
   # 域名规则
-  Tracking:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Tracking.mrs }
-  Advertising:    { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Advertising.mrs }
+  Ad:             { <<: *BehaviorDN, url: https://github.com/Jarv1s0/RuleList/raw/release/rules/ad.mrs }
   Direct:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Direct.mrs }
   Private:        { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs }
   Download:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Download.mrs }
@@ -186,8 +185,7 @@ rules:
   - DOMAIN-SUFFIX,huazhu.com,DIRECT
 
   # 拦截规则
-  - RULE-SET,Tracking,REJECT
-  - RULE-SET,Advertising,REJECT
+  - RULE-SET,Ad,REJECT
 
   # 域名规则
   - RULE-SET,Private,DIRECT
