@@ -172,12 +172,11 @@ rule-providers:
   China:          { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/China.mrs }
 
   # IP规则
-  Privateip:      { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Private.mrs }
   Aiip:           { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/AI.mrs }
   Telegramip:     { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Telegram.mrs }
   Googleip:       { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Google.mrs }
   Proxyip:        { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Proxy.mrs }
-  Chinaip:        { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/China.mrs }
+  Cnip:           { <<: *BehaviorIP, url: https://github.com/Jarv1s0/RuleList/raw/release/rules/cnIP.mrs }
 
 # ==================== 规则路由 ====================
 rules:
@@ -208,12 +207,11 @@ rules:
   - RULE-SET,China,DIRECT
 
   # IP规则
-  - RULE-SET,Privateip,DIRECT,no-resolve
   - RULE-SET,Aiip,AI,no-resolve
   - RULE-SET,Telegramip,Telegram,no-resolve
   - RULE-SET,Googleip,Google,no-resolve
   - RULE-SET,Proxyip,Proxy,no-resolve
-  - RULE-SET,Chinaip,DIRECT,no-resolve
+  - RULE-SET,Cnip,DIRECT,no-resolve
 
   # 兜底规则
   - MATCH,Proxy
