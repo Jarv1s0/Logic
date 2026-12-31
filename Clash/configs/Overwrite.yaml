@@ -35,32 +35,32 @@ dns!:
   # 分配给 Fake-IP 的 IPv4 地址池。
   fake-ip-range: 198.18.0.1/16
   default-nameserver:
-    - https://1.1.1.1/dns-query
-    - https://8.8.8.8/dns-query
-    # China DNS
-    - https://223.5.5.5/dns-query
+    - 223.5.5.5
+    - 119.29.29.29
 
-  # 默认域名解析：使用 Cloudflare、Google、阿里和腾讯 DoH；连接走向由分流规则决定。
-  nameserver:
-    - https://cloudflare-dns.com/dns-query
-    - https://dns.google/dns-query
+  # 专门解析代理节点服务器的域名，避免节点解析依赖尚未建立的代理。
+  proxy-server-nameserver:
     - https://dns.alidns.com/dns-query
     - https://doh.pub/dns-query
 
-  # Wi-Fi 认证前可能无法访问公共 DoH，使用系统配置的 DNS。
+  # 专门用于 DIRECT 出站域名重解析，只保留国内 DoH。
+  direct-nameserver:
+    - https://dns.alidns.com/dns-query
+    - https://doh.pub/dns-query
+
+  # 默认域名解析：仅保留国外 DoH，配合 respect-rules 走代理防污染。
+  nameserver:
+    - https://cloudflare-dns.com/dns-query
+    - https://dns.google/dns-query
+
+  # Wi-Fi 认证前可能无法访问公共 DoH，使用系统配置的 DNS；直连规则集由国内 DoH 兜底。
   nameserver-policy:
     '+.msftconnecttest.com': 'system://'
     '+.msftncsi.com': 'system://'
     '+.huazhu.com': 'system://'
-
-  # 专门解析代理节点服务器的域名，避免节点解析依赖尚未建立的代理。
-  proxy-server-nameserver:
-    - https://cloudflare-dns.com/dns-query
-    - https://dns.google/dns-query
-    # China DNS
-    - https://223.5.5.5/dns-query
-    - https://dns.alidns.com/dns-query
-    - https://doh.pub/dns-query
+    'rule-set:Direct,Private,China':
+      - https://dns.alidns.com/dns-query
+      - https://doh.pub/dns-query
 
   # 以下规则集命中的域名返回真实 IP，不分配 Fake-IP。
   # 此处仅控制 DNS 应答形式，是否直连仍由 rules 决定。
@@ -161,7 +161,8 @@ rule-providers:
   Github:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/GitHub.mrs }
   Telegram:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Telegram.mrs }
   Steamcn:        { <<: *BehaviorDN, url: https://github.com/Jarv1s0/RuleList/raw/release/clash/SteamCN.mrs }
-  Games:          { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs }
+  Gamescn:        { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs }
+  Games:          { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games.mrs }
   Applecn:        { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/AppleCN.mrs }
   Googlecn:       { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/google-cn.mrs }
   Google:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Google.mrs }
@@ -196,6 +197,7 @@ rules:
   - RULE-SET,Ai,AI
   - RULE-SET,Github,GitHub
   - RULE-SET,Telegram,Telegram
+  - RULE-SET,Gamescn,DIRECT
   - RULE-SET,Games,Games
   - RULE-SET,Microsoft,DIRECT
   - RULE-SET,Googlecn,DIRECT
