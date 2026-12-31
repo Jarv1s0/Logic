@@ -1,14 +1,50 @@
 function main(config) {
-  const ICON_BASE = 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/';
-  const icon = (name) => `${ICON_BASE}${name}.png`;
-  const TEST_URL = 'https://www.gstatic.com/generate_204';
   const CN_DNS = [
     'https://dns.alidns.com/dns-query',
     'https://doh.pub/dns-query',
   ];
 
+  const dns = {
+    enable: true,
+    listen: '127.0.0.1:53',
+    'cache-algorithm': 'arc',
+    ipv6: false,
+    'respect-rules': true,
+    'prefer-h3': false,
+    'use-system-hosts': true,
+    'enhanced-mode': 'fake-ip',
+    'fake-ip-range': '198.18.0.1/16',
+    'default-nameserver': ['223.5.5.5', '119.29.29.29'],
+    'proxy-server-nameserver': [...CN_DNS],
+    'direct-nameserver': [...CN_DNS],
+    nameserver: [
+      'https://cloudflare-dns.com/dns-query',
+      'https://dns.google/dns-query',
+    ],
+    'nameserver-policy': {
+      '+.msftconnecttest.com': 'system://',
+      '+.msftncsi.com': 'system://',
+      '+.huazhu.com': 'system://',
+      'rule-set:Private': 'system://',
+      'rule-set:Direct,China,Fakeip_filter': [...CN_DNS],
+    },
+    'fake-ip-filter': [
+      '+.msftconnecttest.com',
+      '+.msftncsi.com',
+      '+.huazhu.com',
+      'rule-set:Direct',
+      'rule-set:Private',
+      'rule-set:China',
+      'rule-set:Fakeip_filter',
+    ],
+  };
+
+  const ICON_BASE = 'https://cdn.jsdelivr.net/gh/Koolson/Qure/IconSet/Color/';
+  const icon = (name) => `${ICON_BASE}${name}.png`;
+  const TEST_URL = 'https://www.gstatic.com/generate_204';
+
   const globalExcludePattern =
-    'AHK|排除1|排除2|5x|倍率|剩余流量|过期|回国|群|官网|客服|订阅|流量|套餐|到期|Expire|Traffic|频道|邀请|TG|测试|Test';
+    'AHK|5x|倍率|剩余流量|过期|回国|群|官网|客服|订阅|流量|套餐|到期|Expire|Traffic|频道|邀请|\\bTG\\b|测试|Test';
   const globalExcludeStr = `(?i)${globalExcludePattern}`;
   const globalExclude = new RegExp(globalExcludePattern, 'i');
 
@@ -108,10 +144,20 @@ function main(config) {
         ];
       })();
 
-  const target = (groupName) => (isSingleMode ? 'Proxy' : groupName);
-  const mrs = (behavior, url) => ({ type: 'http', behavior, format: 'mrs', interval: 86400, url });
-  const dn = (url) => mrs('domain', url);
-  const ip = (url) => mrs('ipcidr', url);
+  const domain = (url) => ({ type: 'http', behavior: 'domain', format: 'mrs', interval: 86400, url });
+  const ip = (url) => ({ type: 'http', behavior: 'ipcidr', format: 'mrs', interval: 86400, url });
+
+  const normalizeRules = (list) =>
+    isSingleMode
+      ? list.map((rule) => {
+          const parts = rule.split(',');
+          const idx = parts[0] === 'MATCH' ? 1 : 2;
+          if (parts[idx] !== 'DIRECT' && parts[idx] !== 'REJECT') {
+            parts[idx] = 'Proxy';
+          }
+          return parts.join(',');
+        })
+      : list;
 
   Object.assign(config, {
     'mixed-port': 7890,
@@ -133,39 +179,7 @@ function main(config) {
       'auto-detect-interface': true,
       'dns-hijack': ['any:53', 'tcp://any:53'],
     },
-    dns: {
-      enable: true,
-      listen: '127.0.0.1:53',
-      'cache-algorithm': 'arc',
-      ipv6: false,
-      'respect-rules': true,
-      'prefer-h3': false,
-      'use-system-hosts': true,
-      'enhanced-mode': 'fake-ip',
-      'fake-ip-range': '198.18.0.1/16',
-      'default-nameserver': ['223.5.5.5', '119.29.29.29'],
-      'proxy-server-nameserver': [...CN_DNS],
-      'direct-nameserver': [...CN_DNS],
-      nameserver: [
-        'https://cloudflare-dns.com/dns-query',
-        'https://dns.google/dns-query',
-      ],
-      'nameserver-policy': {
-        '+.msftconnecttest.com': 'system://',
-        '+.msftncsi.com': 'system://',
-        '+.huazhu.com': 'system://',
-        'rule-set:Direct,Private,China': [...CN_DNS],
-      },
-      'fake-ip-filter': [
-        '+.msftconnecttest.com',
-        '+.msftncsi.com',
-        '+.huazhu.com',
-        'rule-set:Direct',
-        'rule-set:Private',
-        'rule-set:China',
-        'rule-set:Fakeip_filter',
-      ],
-    },
+    dns,
     hosts: {
       'services.googleapis.cn': 'services.googleapis.com',
       '+.mcdn.bilivideo.com': ['0.0.0.0'],
@@ -182,6 +196,7 @@ function main(config) {
     },
     sniffer: {
       enable: true,
+      'parse-pure-ip': true,
       sniff: {
         HTTP: {
           ports: [80, '8080-8880'],
@@ -196,37 +211,32 @@ function main(config) {
       },
       'skip-domain': ['Mijia Cloud', '+.push.apple.com'],
     },
-    'external-ui-name': 'zashboard',
-    'external-ui': 'ui',
-    'external-ui-url': 'https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip',
-    'external-controller': '127.0.0.1:9090',
     'proxy-groups': proxyGroups,
     'rule-providers': {
-      Ad: dn('https://github.com/Jarv1s0/RuleList/raw/release/clash/ad.mrs'),
-      Direct: dn('https://github.com/666OS/rules/raw/release/mihomo/domain/Direct.mrs'),
-      Private: dn('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs'),
-      Download: dn('https://github.com/666OS/rules/raw/release/mihomo/domain/Download.mrs'),
-      Fakeip_filter: dn('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/fakeip-filter.mrs'),
-      Ai: dn('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs'),
-      Github: dn('https://github.com/666OS/rules/raw/release/mihomo/domain/GitHub.mrs'),
-      Telegram: dn('https://github.com/666OS/rules/raw/release/mihomo/domain/Telegram.mrs'),
-      Steamcn: dn('https://github.com/Jarv1s0/RuleList/raw/release/clash/SteamCN.mrs'),
-      Gamescn: dn('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs'),
-      Games: dn('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games.mrs'),
-      Applecn: dn('https://github.com/666OS/rules/raw/release/mihomo/domain/AppleCN.mrs'),
-      Googlecn: dn('https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/google-cn.mrs'),
-      Google: dn('https://github.com/666OS/rules/raw/release/mihomo/domain/Google.mrs'),
-      Microsoftcn: dn('https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/microsoft-cn.mrs'),
-      Gfw: dn('https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/gfw.mrs'),
-      Proxy: dn('https://github.com/666OS/rules/raw/release/mihomo/domain/Proxy.mrs'),
-      China: dn('https://github.com/666OS/rules/raw/release/mihomo/domain/China.mrs'),
+      Ad: domain('https://github.com/Jarv1s0/RuleList/raw/release/clash/ad.mrs'),
+      Direct: domain('https://github.com/666OS/rules/raw/release/mihomo/domain/Direct.mrs'),
+      Private: domain('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs'),
+      Download: domain('https://github.com/666OS/rules/raw/release/mihomo/domain/Download.mrs'),
+      Fakeip_filter: domain('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/fakeip-filter.mrs'),
+      Ai: domain('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs'),
+      Github: domain('https://github.com/666OS/rules/raw/release/mihomo/domain/GitHub.mrs'),
+      Telegram: domain('https://github.com/666OS/rules/raw/release/mihomo/domain/Telegram.mrs'),
+      Steamcn: domain('https://github.com/Jarv1s0/RuleList/raw/release/clash/SteamCN.mrs'),
+      Gamescn: domain('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs'),
+      Games: domain('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games.mrs'),
+      Applecn: domain('https://github.com/666OS/rules/raw/release/mihomo/domain/AppleCN.mrs'),
+      Googlecn: domain('https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/google-cn.mrs'),
+      Google: domain('https://github.com/666OS/rules/raw/release/mihomo/domain/Google.mrs'),
+      Microsoftcn: domain('https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/microsoft-cn.mrs'),
+      Gfw: domain('https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/gfw.mrs'),
+      China: domain('https://github.com/666OS/rules/raw/release/mihomo/domain/China.mrs'),
       Aiip: ip('https://github.com/666OS/rules/raw/release/mihomo/ip/AI.mrs'),
       Telegramip: ip('https://github.com/666OS/rules/raw/release/mihomo/ip/Telegram.mrs'),
       Googleip: ip('https://github.com/666OS/rules/raw/release/mihomo/ip/Google.mrs'),
       Proxyip: ip('https://github.com/666OS/rules/raw/release/mihomo/ip/Proxy.mrs'),
       Cnip: ip('https://github.com/Jarv1s0/RuleList/raw/release/clash/cnIP.mrs'),
     },
-    rules: [
+    rules: normalizeRules([
       'DOMAIN-SUFFIX,msftconnecttest.com,DIRECT',
       'DOMAIN-SUFFIX,msftncsi.com,DIRECT',
       'DOMAIN-SUFFIX,huazhu.com,DIRECT',
@@ -234,10 +244,10 @@ function main(config) {
       'DOMAIN-KEYWORD,jarv1s,DIRECT',
       'IP-CIDR,192.3.117.171/32,DIRECT,no-resolve',
       'PROCESS-NAME,dota2.exe,DIRECT',
-      `PROCESS-NAME,ChatGPT.exe,${target('AI')}`,
-      `PROCESS-NAME,codex.exe,${target('AI')}`,
-      `PROCESS-NAME,language_server_windows_x64.exe,${target('AI')}`,
-      `PROCESS-NAME,Antigravity.exe,${target('AI')}`,
+      'PROCESS-NAME,ChatGPT.exe,AI',
+      'PROCESS-NAME,codex.exe,AI',
+      'PROCESS-NAME,language_server_windows_x64.exe,AI',
+      'PROCESS-NAME,Antigravity.exe,AI',
       'RULE-SET,Ad,REJECT',
       'RULE-SET,Private,DIRECT',
       'RULE-SET,Direct,DIRECT',
@@ -245,23 +255,22 @@ function main(config) {
       'RULE-SET,Download,DIRECT',
       'RULE-SET,Applecn,DIRECT',
       'RULE-SET,Microsoftcn,DIRECT',
-      `RULE-SET,Ai,${target('AI')}`,
-      `RULE-SET,Github,${target('GitHub')}`,
-      `RULE-SET,Telegram,${target('Telegram')}`,
+      'RULE-SET,Ai,AI',
+      'RULE-SET,Github,GitHub',
+      'RULE-SET,Telegram,Telegram',
       'RULE-SET,Gamescn,DIRECT',
-      `RULE-SET,Games,${target('Games')}`,
+      'RULE-SET,Games,Games',
       'RULE-SET,Googlecn,DIRECT',
-      `RULE-SET,Google,${target('Google')}`,
+      'RULE-SET,Google,Google',
       'RULE-SET,Gfw,Proxy',
-      'RULE-SET,Proxy,Proxy',
       'RULE-SET,China,DIRECT',
-      `RULE-SET,Aiip,${target('AI')},no-resolve`,
-      `RULE-SET,Telegramip,${target('Telegram')},no-resolve`,
-      `RULE-SET,Googleip,${target('Google')},no-resolve`,
+      'RULE-SET,Aiip,AI,no-resolve',
+      'RULE-SET,Telegramip,Telegram,no-resolve',
+      'RULE-SET,Googleip,Google,no-resolve',
       'RULE-SET,Proxyip,Proxy,no-resolve',
       'RULE-SET,Cnip,DIRECT,no-resolve',
       'MATCH,Proxy',
-    ],
+    ]),
   });
 
   return config;

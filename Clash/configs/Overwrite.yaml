@@ -58,7 +58,8 @@ dns!:
     '+.msftconnecttest.com': 'system://'
     '+.msftncsi.com': 'system://'
     '+.huazhu.com': 'system://'
-    'rule-set:Direct,Private,China':
+    'rule-set:Private': 'system://'
+    'rule-set:Direct,China,Fakeip_filter':
       - https://dns.alidns.com/dns-query
       - https://doh.pub/dns-query
 
@@ -95,6 +96,7 @@ profile:
 # ==================== 流量嗅探 ====================
 sniffer:
   enable: true
+  parse-pure-ip: true
   sniff:
     HTTP:
       ports: [80, 8080-8880]
@@ -107,16 +109,10 @@ sniffer:
     - "Mijia Cloud"
     - "+.push.apple.com"
 
-# ==================== 面板设置 ====================
-external-ui-name: zashboard
-external-ui: ui
-external-ui-url: https://github.com/Zephyruso/zashboard/releases/latest/download/dist.zip
-external-controller: '127.0.0.1:9090'
-
 # ==================== 锚点配置 ====================
 UrlTest: &UrlTest { type: url-test, interval: 300, tolerance: 50, lazy: true, url: 'https://www.gstatic.com/generate_204', empty-fallback: REJECT, hidden: true, include-all: true, max-failed-times: 3 }
 Select: &Select { type: select, hidden: false, include-all: true }
-Global_settings: { exclude_regex: &global_exclude "(?i)AHK|排除1|排除2|5x|倍率|剩余流量|过期|回国|群|官网|客服|订阅|流量|套餐|到期|Expire|Traffic|频道|邀请|TG|测试|Test" }
+Global_settings: { exclude_regex: &global_exclude '(?i)AHK|5x|倍率|剩余流量|过期|回国|群|官网|客服|订阅|流量|套餐|到期|Expire|Traffic|频道|邀请|\bTG\b|测试|Test' }
 
 filters:
   - &FilterHK '(?i)(?:港|香港|🇭🇰|\bHK\b|\bHKG\b|Hong\s*Kong)'
@@ -168,7 +164,6 @@ rule-providers:
   Google:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Google.mrs }
   Microsoft:      { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Microsoft.mrs }
   Gfw:            { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/gfw.mrs }
-  Proxy:          { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Proxy.mrs }
   China:          { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/China.mrs }
 
   # IP规则
@@ -203,7 +198,6 @@ rules:
   - RULE-SET,Googlecn,DIRECT
   - RULE-SET,Google,Google
   - RULE-SET,Gfw,Proxy
-  - RULE-SET,Proxy,Proxy
   - RULE-SET,China,DIRECT
 
   # IP规则
