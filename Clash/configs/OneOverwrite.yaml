@@ -130,8 +130,11 @@ rules:
 
   # 自定义规则
   - DOMAIN-KEYWORD,1ytsub,DIRECT
-  - DOMAIN-KEYWORD,jarv1s,Proxy
+  - DOMAIN-KEYWORD,jarv1s,DIRECT
+  - IP-CIDR,192.3.117.171/32,DIRECT,no-resolve
   - PROCESS-NAME,dota2.exe,DIRECT
+  - PROCESS-NAME,ChatGPT.exe,Proxy
+  - PROCESS-NAME,codex.exe,Proxy
   - PROCESS-NAME,language_server_windows_x64.exe,Proxy
   - PROCESS-NAME,Antigravity.exe,Proxy
 
