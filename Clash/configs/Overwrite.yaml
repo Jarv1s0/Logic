@@ -152,7 +152,7 @@ BehaviorIP: &BehaviorIP { type: http, behavior: ipcidr, format: mrs, interval: 8
 
 rule-providers:
   # 域名规则
-  Ad:             { <<: *BehaviorDN, url: https://github.com/Jarv1s0/RuleList/raw/release/rules/ad.mrs }
+  Ad:             { <<: *BehaviorDN, url: https://github.com/Jarv1s0/RuleList/raw/release/clash/ad.mrs }
   Direct:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Direct.mrs }
   Private:        { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs }
   Download:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Download.mrs }
@@ -160,7 +160,7 @@ rule-providers:
   Ai:             { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs }
   Github:         { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/GitHub.mrs }
   Telegram:       { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/Telegram.mrs }
-  Steamcn:        { <<: *BehaviorDN, url: https://github.com/Jarv1s0/RuleList/raw/release/rules/SteamCN.mrs }
+  Steamcn:        { <<: *BehaviorDN, url: https://github.com/Jarv1s0/RuleList/raw/release/clash/SteamCN.mrs }
   Games:          { <<: *BehaviorDN, url: https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs }
   Applecn:        { <<: *BehaviorDN, url: https://github.com/666OS/rules/raw/release/mihomo/domain/AppleCN.mrs }
   Googlecn:       { <<: *BehaviorDN, url: https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/google-cn.mrs }
@@ -175,7 +175,7 @@ rule-providers:
   Telegramip:     { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Telegram.mrs }
   Googleip:       { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Google.mrs }
   Proxyip:        { <<: *BehaviorIP, url: https://github.com/666OS/rules/raw/release/mihomo/ip/Proxy.mrs }
-  Cnip:           { <<: *BehaviorIP, url: https://github.com/Jarv1s0/RuleList/raw/release/rules/cnIP.mrs }
+  Cnip:           { <<: *BehaviorIP, url: https://github.com/Jarv1s0/RuleList/raw/release/clash/cnIP.mrs }
 
 # ==================== 规则路由 ====================
 rules:

@@ -301,7 +301,7 @@ function main(config) {
     'external-controller': '127.0.0.1:9090',
     'proxy-groups': proxyGroups,
     'rule-providers': {
-      Ad: behaviorDN('https://github.com/Jarv1s0/RuleList/raw/release/rules/ad.mrs'),
+      Ad: behaviorDN('https://github.com/Jarv1s0/RuleList/raw/release/clash/ad.mrs'),
       Direct: behaviorDN('https://github.com/666OS/rules/raw/release/mihomo/domain/Direct.mrs'),
       Private: behaviorDN('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/private.mrs'),
       Download: behaviorDN('https://github.com/666OS/rules/raw/release/mihomo/domain/Download.mrs'),
@@ -309,7 +309,7 @@ function main(config) {
       Ai: behaviorDN('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-ai-!cn.mrs'),
       Github: behaviorDN('https://github.com/666OS/rules/raw/release/mihomo/domain/GitHub.mrs'),
       Telegram: behaviorDN('https://github.com/666OS/rules/raw/release/mihomo/domain/Telegram.mrs'),
-      Steamcn: behaviorDN('https://github.com/Jarv1s0/RuleList/raw/release/rules/SteamCN.mrs'),
+      Steamcn: behaviorDN('https://github.com/Jarv1s0/RuleList/raw/release/clash/SteamCN.mrs'),
       Games: behaviorDN('https://fastly.jsdelivr.net/gh/appshubcc/bett-rules@meta/geo/geosite/category-games@cn.mrs'),
       Applecn: behaviorDN('https://github.com/666OS/rules/raw/release/mihomo/domain/AppleCN.mrs'),
       Googlecn: behaviorDN('https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/google-cn.mrs'),
@@ -322,7 +322,7 @@ function main(config) {
       Telegramip: behaviorIP('https://github.com/666OS/rules/raw/release/mihomo/ip/Telegram.mrs'),
       Googleip: behaviorIP('https://github.com/666OS/rules/raw/release/mihomo/ip/Google.mrs'),
       Proxyip: behaviorIP('https://github.com/666OS/rules/raw/release/mihomo/ip/Proxy.mrs'),
-      Cnip: behaviorIP('https://github.com/Jarv1s0/RuleList/raw/release/rules/cnIP.mrs'),
+      Cnip: behaviorIP('https://github.com/Jarv1s0/RuleList/raw/release/clash/cnIP.mrs'),
     },
     rules: [
       'DOMAIN-SUFFIX,msftconnecttest.com,DIRECT',
